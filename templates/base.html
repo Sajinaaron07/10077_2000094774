@@ -7,6 +7,33 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <style>
+        :root {
+            --hexaware-blue: #1e3a8a;
+            --hexaware-blue-dark: #1e40af;
+            --hexaware-blue-light: #3b82f6;
+        }
+        
+        /* Custom Hexaware theme colors */
+        .bg-hexaware {
+            background-color: var(--hexaware-blue) !important;
+        }
+        
+        .btn-hexaware {
+            background-color: var(--hexaware-blue);
+            border-color: var(--hexaware-blue);
+            color: white;
+        }
+        
+        .btn-hexaware:hover, .btn-hexaware:focus {
+            background-color: var(--hexaware-blue-dark);
+            border-color: var(--hexaware-blue-dark);
+            color: white;
+        }
+        
+        .badge.bg-hexaware {
+            background-color: var(--hexaware-blue) !important;
+        }
+        
         .notification-badge {
             position: absolute;
             top: -5px;
@@ -41,7 +68,7 @@
     </style>
 </head>
 <body>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-hexaware">
         <div class="container">
             <a class="navbar-brand d-flex align-items-center" href="{{ url_for('index') }}">
                 <img src="{{ url_for('static', filename='images/hexaware-logo.png') }}" alt="Hexaware" class="navbar-logo">

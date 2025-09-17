@@ -63,7 +63,7 @@
                                 <h5 class="card-title">
                                     <i class="bi bi-arrow-right"></i> {{ journey.route_from }} → {{ journey.route_to }}
                                 </h5>
-                                <span class="badge bg-primary">{{ journey.seats_left }} seat(s)</span>
+                                <span class="badge bg-hexaware">{{ journey.seats_left }} seat(s)</span>
                             </div>
                             
                             <p class="card-text">
@@ -80,7 +80,7 @@
                             </p>
                             
                             <form method="POST" action="{{ url_for('request_ride', journey_id=journey.id) }}" style="display: inline;">
-                                <button type="submit" class="btn btn-primary">
+                                <button type="submit" class="btn btn-hexaware">
                                     <i class="bi bi-hand-thumbs-up"></i> Request Ride
                                 </button>
                             </form>
