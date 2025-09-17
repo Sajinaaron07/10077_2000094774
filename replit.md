@@ -14,6 +14,7 @@ Preferred communication style: Simple, everyday language.
 - **Template Engine**: Jinja2 templates with Bootstrap 5.3.2 for responsive UI
 - **Design Pattern**: Server-side rendered pages using Flask's render_template
 - **Styling**: Bootstrap CSS framework with custom CSS for enhanced user experience
+- **Branding**: Hexaware corporate logo integrated in navigation bar
 - **Icons**: Bootstrap Icons for consistent visual elements
 - **Interactive Elements**: Form-based interactions with real-time cost calculation and status indicators
 
