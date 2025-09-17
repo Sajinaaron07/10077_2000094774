@@ -91,15 +91,22 @@ def login():
         role = request.form['role']
         password = request.form.get('password', '')
         
-        # Admin authentication with password
+        # Admin authentication with environment-based password and designated admin ID
         if role == 'admin':
-            if password != 'admin123':
-                flash('Invalid admin password. Please try again.', 'error')
+            admin_password = os.environ.get('ADMIN_PASSWORD', 'hexaware_admin_2025')
+            admin_employee_id = os.environ.get('ADMIN_EMPLOYEE_ID', 'EMP001')
+            
+            if password != admin_password:
+                flash('Invalid admin credentials. Please try again.', 'error')
                 return render_template('login.html')
             
-            # For admin, we can use any valid employee ID
+            if employee_id != admin_employee_id:
+                flash('Invalid admin credentials. Please try again.', 'error')
+                return render_template('login.html')
+            
+            # Validate the designated admin employee ID exists
             db = get_db()
-            user = db.execute('SELECT * FROM users WHERE employee_id = ?', (employee_id,)).fetchone()
+            user = db.execute('SELECT * FROM users WHERE employee_id = ?', (admin_employee_id,)).fetchone()
             
             if user:
                 session['user_id'] = user['employee_id']
@@ -108,7 +115,7 @@ def login():
                 flash(f'Welcome Admin {user["name"]}! You have administrative access.', 'success')
                 return redirect(url_for('admin_dashboard'))
             else:
-                flash('Invalid Employee ID. Please try again.', 'error')
+                flash('Admin user configuration error. Please contact system administrator.', 'error')
                 return render_template('login.html')
         
         # Regular driver/rider authentication
@@ -326,7 +333,7 @@ def admin_dashboard():
     
     db = get_db()
     
-    # Get all journeys with driver details and request counts
+    # Get ALL journeys with driver details and request counts (including inactive)
     all_journeys = db.execute('''
         SELECT j.*, u.name as driver_name, u.email as driver_email, u.phone as driver_phone,
                COUNT(rr.id) as total_requests,
@@ -336,7 +343,6 @@ def admin_dashboard():
         FROM journeys j
         JOIN users u ON j.driver_id = u.employee_id
         LEFT JOIN ride_requests rr ON j.id = rr.journey_id
-        WHERE j.status = 'active'
         GROUP BY j.id
         ORDER BY j.created_at DESC
     ''').fetchall()
@@ -354,18 +360,19 @@ def admin_dashboard():
         ORDER BY rr.requested_at DESC
     ''').fetchall()
     
-    # Get summary statistics
+    # Get comprehensive summary statistics
     stats = db.execute('''
         SELECT 
             COUNT(DISTINCT j.id) as total_journeys,
-            COUNT(DISTINCT j.driver_id) as active_drivers,
-            COUNT(DISTINCT rr.rider_id) as active_riders,
+            COUNT(DISTINCT CASE WHEN j.status = 'active' THEN j.id END) as active_journeys,
+            COUNT(DISTINCT CASE WHEN j.status = 'inactive' THEN j.id END) as inactive_journeys,
+            COUNT(DISTINCT j.driver_id) as total_drivers,
+            COUNT(DISTINCT rr.rider_id) as total_riders,
             COUNT(rr.id) as total_requests,
             COUNT(CASE WHEN rr.status = 'approved' THEN 1 END) as approved_requests,
             COUNT(CASE WHEN rr.status = 'pending' THEN 1 END) as pending_requests
         FROM journeys j
         LEFT JOIN ride_requests rr ON j.id = rr.journey_id
-        WHERE j.status = 'active'
     ''').fetchone()
     
     return render_template('admin_dashboard.html', 
