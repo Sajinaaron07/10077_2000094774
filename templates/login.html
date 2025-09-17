@@ -21,11 +21,19 @@
                     
                     <div class="mb-3">
                         <label for="role" class="form-label">Login as</label>
-                        <select class="form-select" id="role" name="role" required>
+                        <select class="form-select" id="role" name="role" required onchange="togglePasswordField()">
                             <option value="">Choose your role...</option>
                             <option value="driver">Driver - I want to offer rides</option>
                             <option value="rider">Rider - I need a ride</option>
+                            <option value="admin">Admin - System administrator</option>
                         </select>
+                    </div>
+                    
+                    <div class="mb-3" id="password_field" style="display: none;">
+                        <label for="password" class="form-label">Admin Password</label>
+                        <input type="password" class="form-control" id="password" name="password" 
+                               placeholder="Enter admin password">
+                        <div class="form-text">Required for admin access</div>
                     </div>
                     
                     <button type="submit" class="btn btn-hexaware w-100">
@@ -38,11 +46,31 @@
                     <small class="text-muted">
                         <strong>Demo Employee IDs:</strong><br>
                         EMP001 (Alice Johnson), EMP002 (Bob Smith), EMP003 (Carol Davis)<br>
-                        EMP004 (David Wilson), EMP005 (Emma Brown)
+                        EMP004 (David Wilson), EMP005 (Emma Brown)<br>
+                        <strong>Admin:</strong> Use any Employee ID + Password: "admin123"
                     </small>
                 </div>
             </div>
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function togglePasswordField() {
+    const role = document.getElementById('role').value;
+    const passwordField = document.getElementById('password_field');
+    const passwordInput = document.getElementById('password');
+    
+    if (role === 'admin') {
+        passwordField.style.display = 'block';
+        passwordInput.required = true;
+    } else {
+        passwordField.style.display = 'none';
+        passwordInput.required = false;
+        passwordInput.value = '';
+    }
+}
+</script>
 {% endblock %}
