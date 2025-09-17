@@ -74,8 +74,11 @@ def init_db():
 def index():
     """Home page - redirect to login if not authenticated"""
     if 'user_id' in session:
-        if session.get('role') == 'driver':
+        role = session.get('role')
+        if role == 'driver':
             return redirect(url_for('driver_dashboard'))
+        elif role == 'admin':
+            return redirect(url_for('admin_dashboard'))
         else:
             return redirect(url_for('rider_dashboard'))
     return redirect(url_for('login'))
@@ -86,7 +89,29 @@ def login():
     if request.method == 'POST':
         employee_id = request.form['employee_id'].upper()
         role = request.form['role']
+        password = request.form.get('password', '')
         
+        # Admin authentication with password
+        if role == 'admin':
+            if password != 'admin123':
+                flash('Invalid admin password. Please try again.', 'error')
+                return render_template('login.html')
+            
+            # For admin, we can use any valid employee ID
+            db = get_db()
+            user = db.execute('SELECT * FROM users WHERE employee_id = ?', (employee_id,)).fetchone()
+            
+            if user:
+                session['user_id'] = user['employee_id']
+                session['user_name'] = user['name']
+                session['role'] = 'admin'
+                flash(f'Welcome Admin {user["name"]}! You have administrative access.', 'success')
+                return redirect(url_for('admin_dashboard'))
+            else:
+                flash('Invalid Employee ID. Please try again.', 'error')
+                return render_template('login.html')
+        
+        # Regular driver/rider authentication
         db = get_db()
         user = db.execute('SELECT * FROM users WHERE employee_id = ?', (employee_id,)).fetchone()
         
@@ -292,6 +317,61 @@ def respond_request():
     
     flash(f'Request {status}!', 'success')
     return redirect(url_for('driver_dashboard'))
+
+@app.route('/admin')
+def admin_dashboard():
+    """Admin dashboard with comprehensive ride data"""
+    if 'user_id' not in session or session.get('role') != 'admin':
+        return redirect(url_for('login'))
+    
+    db = get_db()
+    
+    # Get all journeys with driver details and request counts
+    all_journeys = db.execute('''
+        SELECT j.*, u.name as driver_name, u.email as driver_email, u.phone as driver_phone,
+               COUNT(rr.id) as total_requests,
+               COUNT(CASE WHEN rr.status = 'pending' THEN 1 END) as pending_requests,
+               COUNT(CASE WHEN rr.status = 'approved' THEN 1 END) as approved_requests,
+               COUNT(CASE WHEN rr.status = 'rejected' THEN 1 END) as rejected_requests
+        FROM journeys j
+        JOIN users u ON j.driver_id = u.employee_id
+        LEFT JOIN ride_requests rr ON j.id = rr.journey_id
+        WHERE j.status = 'active'
+        GROUP BY j.id
+        ORDER BY j.created_at DESC
+    ''').fetchall()
+    
+    # Get all ride requests with full details
+    all_requests = db.execute('''
+        SELECT rr.*, 
+               j.route_from, j.route_to, j.departure_time, j.cost_method, j.cost_amount,
+               u_driver.name as driver_name, u_driver.email as driver_email,
+               u_rider.name as rider_name, u_rider.email as rider_email
+        FROM ride_requests rr
+        JOIN journeys j ON rr.journey_id = j.id
+        JOIN users u_driver ON j.driver_id = u_driver.employee_id
+        JOIN users u_rider ON rr.rider_id = u_rider.employee_id
+        ORDER BY rr.requested_at DESC
+    ''').fetchall()
+    
+    # Get summary statistics
+    stats = db.execute('''
+        SELECT 
+            COUNT(DISTINCT j.id) as total_journeys,
+            COUNT(DISTINCT j.driver_id) as active_drivers,
+            COUNT(DISTINCT rr.rider_id) as active_riders,
+            COUNT(rr.id) as total_requests,
+            COUNT(CASE WHEN rr.status = 'approved' THEN 1 END) as approved_requests,
+            COUNT(CASE WHEN rr.status = 'pending' THEN 1 END) as pending_requests
+        FROM journeys j
+        LEFT JOIN ride_requests rr ON j.id = rr.journey_id
+        WHERE j.status = 'active'
+    ''').fetchone()
+    
+    return render_template('admin_dashboard.html', 
+                         journeys=all_journeys, 
+                         requests=all_requests, 
+                         stats=stats)
 
 if __name__ == '__main__':
     init_db()
