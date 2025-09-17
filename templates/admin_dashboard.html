@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - Hexaride{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1><i class="bi bi-shield-check"></i> Admin Dashboard</h1>
+        <p class="lead">Complete system overview and ride management</p>
+    </div>
+</div>
+
+<!-- Summary Statistics -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card bg-hexaware text-white">
+            <div class="card-body text-center">
+                <h3 class="mb-0">{{ stats.total_journeys or 0 }}</h3>
+                <small>Active Journeys</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h3 class="mb-0">{{ stats.active_drivers or 0 }}</h3>
+                <small>Active Drivers</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center">
+                <h3 class="mb-0">{{ stats.active_riders or 0 }}</h3>
+                <small>Active Riders</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body text-center">
+                <h3 class="mb-0">{{ stats.pending_requests or 0 }}</h3>
+                <small>Pending Requests</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- All Journeys Section -->
+<div class="row mb-4">
+    <div class="col-12">
+        <h3><i class="bi bi-geo-alt"></i> All Active Journeys</h3>
+        {% if journeys %}
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Journey ID</th>
+                            <th>Driver</th>
+                            <th>Route</th>
+                            <th>Departure</th>
+                            <th>Seats</th>
+                            <th>Cost</th>
+                            <th>Requests</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for journey in journeys %}
+                        <tr>
+                            <td><strong>#{{ journey.id }}</strong></td>
+                            <td>
+                                <strong>{{ journey.driver_name }}</strong><br>
+                                <small class="text-muted">{{ journey.driver_id }}</small><br>
+                                <small class="text-muted">{{ journey.driver_email }}</small>
+                            </td>
+                            <td>
+                                <i class="bi bi-arrow-right"></i> {{ journey.route_from }} → {{ journey.route_to }}
+                            </td>
+                            <td>{{ journey.departure_time }}</td>
+                            <td>
+                                <span class="badge bg-secondary">{{ journey.available_seats }} available</span>
+                            </td>
+                            <td>
+                                {% if journey.cost_method == 'free' %}
+                                    <span class="badge bg-success">Free</span>
+                                {% elif journey.cost_method == 'fixed' %}
+                                    <span class="badge bg-hexaware">${{ "%.2f"|format(journey.cost_amount) }}</span>
+                                {% else %}
+                                    <span class="badge bg-info">Split Cost</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge bg-primary">{{ journey.total_requests }} total</span>
+                                {% if journey.pending_requests > 0 %}
+                                    <span class="badge bg-warning">{{ journey.pending_requests }} pending</span>
+                                {% endif %}
+                                {% if journey.approved_requests > 0 %}
+                                    <span class="badge bg-success">{{ journey.approved_requests }} approved</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge bg-success">{{ journey.status|title }}</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i> No active journeys found.
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- All Ride Requests Section -->
+<div class="row">
+    <div class="col-12">
+        <h3><i class="bi bi-people"></i> All Ride Requests</h3>
+        {% if requests %}
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Request ID</th>
+                            <th>Journey</th>
+                            <th>Driver</th>
+                            <th>Rider</th>
+                            <th>Requested</th>
+                            <th>Status</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for request in requests %}
+                        <tr>
+                            <td><strong>#{{ request.id }}</strong></td>
+                            <td>
+                                <strong>{{ request.route_from }} → {{ request.route_to }}</strong><br>
+                                <small class="text-muted">{{ request.departure_time }}</small>
+                            </td>
+                            <td>
+                                <strong>{{ request.driver_name }}</strong><br>
+                                <small class="text-muted">{{ request.driver_email }}</small>
+                            </td>
+                            <td>
+                                <strong>{{ request.rider_name }}</strong><br>
+                                <small class="text-muted">{{ request.rider_email }}</small>
+                            </td>
+                            <td>{{ request.requested_at }}</td>
+                            <td>
+                                <span class="badge bg-{{ 'success' if request.status == 'approved' else 'warning' if request.status == 'pending' else 'danger' }}">
+                                    {{ request.status|title }}
+                                </span>
+                                {% if request.responded_at %}
+                                    <br><small class="text-muted">{{ request.responded_at }}</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if request.cost_method == 'free' %}
+                                    <span class="badge bg-success">Free Ride</span>
+                                {% elif request.cost_method == 'fixed' %}
+                                    <span class="badge bg-hexaware">${{ "%.2f"|format(request.cost_amount) }}/person</span>
+                                {% else %}
+                                    <span class="badge bg-info">Cost Split</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i> No ride requests found.
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
