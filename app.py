@@ -1,10 +1,30 @@
 import sqlite3
 import os
+import sys
 from flask import Flask, render_template, request, redirect, url_for, session, flash, g
 from datetime import datetime
 
+# Environment variables with secure defaults for demo
+ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', 'hexaware_admin_2025')
+ADMIN_EMPLOYEE_ID = os.environ.get('ADMIN_EMPLOYEE_ID', 'EMP001').upper()
+SESSION_SECRET = os.environ.get('SESSION_SECRET', 'hexaride_secure_session_2025')
+
+# Warn if using demo defaults (for production awareness)
+if not os.environ.get('SESSION_SECRET'):
+    print("WARNING: Using demo session secret. Set SESSION_SECRET environment variable for production.", file=sys.stderr)
+if not os.environ.get('ADMIN_PASSWORD'):
+    print("WARNING: Using demo admin password. Set ADMIN_PASSWORD environment variable for production.", file=sys.stderr)
+
 app = Flask(__name__)
-app.secret_key = os.environ.get('SESSION_SECRET', 'ridepool_dev_secret')
+app.secret_key = SESSION_SECRET
+
+# Configure secure session cookies
+app.config.update(
+    SESSION_COOKIE_SECURE=False,  # Set to True for HTTPS in production
+    SESSION_COOKIE_HTTPONLY=True,  # Prevent XSS attacks
+    SESSION_COOKIE_SAMESITE='Lax',  # CSRF protection
+    PERMANENT_SESSION_LIFETIME=3600  # 1 hour session timeout
+)
 
 DATABASE = 'ridepool.db'
 
@@ -93,20 +113,13 @@ def login():
         
         # Admin authentication with environment-based password and designated admin ID
         if role == 'admin':
-            admin_password = os.environ.get('ADMIN_PASSWORD', 'hexaware_admin_2025')
-            admin_employee_id = os.environ.get('ADMIN_EMPLOYEE_ID', 'EMP001')
-            
-            if password != admin_password:
-                flash('Invalid admin credentials. Please try again.', 'error')
-                return render_template('login.html')
-            
-            if employee_id != admin_employee_id:
+            if password != ADMIN_PASSWORD or employee_id != ADMIN_EMPLOYEE_ID:
                 flash('Invalid admin credentials. Please try again.', 'error')
                 return render_template('login.html')
             
             # Validate the designated admin employee ID exists
             db = get_db()
-            user = db.execute('SELECT * FROM users WHERE employee_id = ?', (admin_employee_id,)).fetchone()
+            user = db.execute('SELECT * FROM users WHERE employee_id = ?', (ADMIN_EMPLOYEE_ID,)).fetchone()
             
             if user:
                 session['user_id'] = user['employee_id']
