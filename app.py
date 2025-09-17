@@ -152,13 +152,17 @@ def rider_dashboard():
     # Get available journeys (excluding rider's own if they're also a driver)
     journeys = db.execute('''
         SELECT j.*, u.name as driver_name,
-               (j.available_seats - COUNT(CASE WHEN rr.status = 'approved' THEN 1 END)) as seats_left
+               (j.available_seats - COALESCE(approved_requests.count, 0)) as seats_left
         FROM journeys j
         JOIN users u ON j.driver_id = u.employee_id
-        LEFT JOIN ride_requests rr ON j.id = rr.journey_id
+        LEFT JOIN (
+            SELECT journey_id, COUNT(*) as count
+            FROM ride_requests
+            WHERE status = 'approved'
+            GROUP BY journey_id
+        ) approved_requests ON j.id = approved_requests.journey_id
         WHERE j.driver_id != ? AND j.status = 'active'
-        GROUP BY j.id
-        HAVING seats_left > 0
+        AND (j.available_seats - COALESCE(approved_requests.count, 0)) > 0
         ORDER BY j.departure_time
     ''', (session['user_id'],)).fetchall()
     
@@ -201,13 +205,27 @@ def post_journey():
     
     return render_template('post_journey.html')
 
-@app.route('/request_ride/<int:journey_id>')
+@app.route('/request_ride/<int:journey_id>', methods=['POST'])
 def request_ride(journey_id):
     """Request to join a journey"""
     if 'user_id' not in session or session.get('role') != 'rider':
         return redirect(url_for('login'))
     
     db = get_db()
+    # Check if this is the rider's own journey
+    journey = db.execute('''
+        SELECT driver_id, route_from, route_to FROM journeys 
+        WHERE id = ? AND status = 'active'
+    ''', (journey_id,)).fetchone()
+    
+    if not journey:
+        flash('Journey not found or no longer available.', 'error')
+        return redirect(url_for('rider_dashboard'))
+    
+    if journey['driver_id'] == session['user_id']:
+        flash('You cannot request a ride on your own journey.', 'warning')
+        return redirect(url_for('rider_dashboard'))
+    
     # Check if already requested
     existing = db.execute('''
         SELECT * FROM ride_requests 
@@ -226,20 +244,23 @@ def request_ride(journey_id):
     
     return redirect(url_for('rider_dashboard'))
 
-@app.route('/respond_request/<int:request_id>/<action>')
-def respond_request(request_id, action):
+@app.route('/respond_request', methods=['POST'])
+def respond_request():
     """Approve or reject a ride request"""
     if 'user_id' not in session or session.get('role') != 'driver':
         return redirect(url_for('login'))
+    
+    request_id = int(request.form['request_id'])
+    action = request.form['action']
     
     if action not in ['approve', 'reject']:
         flash('Invalid action.', 'error')
         return redirect(url_for('driver_dashboard'))
     
     db = get_db()
-    # Verify this request belongs to driver's journey
+    # Verify this request belongs to driver's journey and get journey info
     request_data = db.execute('''
-        SELECT rr.*, j.driver_id 
+        SELECT rr.*, j.driver_id, j.available_seats, j.route_from, j.route_to
         FROM ride_requests rr
         JOIN journeys j ON rr.journey_id = j.id
         WHERE rr.id = ?
@@ -248,6 +269,18 @@ def respond_request(request_id, action):
     if not request_data or request_data['driver_id'] != session['user_id']:
         flash('Invalid request.', 'error')
         return redirect(url_for('driver_dashboard'))
+    
+    if action == 'approve':
+        # Check if there are available seats before approving
+        approved_count = db.execute('''
+            SELECT COUNT(*) as count
+            FROM ride_requests 
+            WHERE journey_id = ? AND status = 'approved'
+        ''', (request_data['journey_id'],)).fetchone()['count']
+        
+        if approved_count >= request_data['available_seats']:
+            flash(f'Cannot approve request - no seats available for {request_data["route_from"]} → {request_data["route_to"]}', 'error')
+            return redirect(url_for('driver_dashboard'))
     
     status = 'approved' if action == 'approve' else 'rejected'
     db.execute('''

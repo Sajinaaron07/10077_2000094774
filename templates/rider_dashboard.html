@@ -79,10 +79,11 @@
                                 {% endif %}
                             </p>
                             
-                            <a href="{{ url_for('request_ride', journey_id=journey.id) }}" 
-                               class="btn btn-primary">
-                                <i class="bi bi-hand-thumbs-up"></i> Request Ride
-                            </a>
+                            <form method="POST" action="{{ url_for('request_ride', journey_id=journey.id) }}" style="display: inline;">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-hand-thumbs-up"></i> Request Ride
+                                </button>
+                            </form>
                         </div>
                     </div>
                 </div>
