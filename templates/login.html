@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Login - RidePool Prototype{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <h2 class="card-title text-center mb-4">
+                    <i class="bi bi-person-circle"></i> Employee Login
+                </h2>
+                
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="employee_id" class="form-label">Employee ID</label>
+                        <input type="text" class="form-control" id="employee_id" name="employee_id" 
+                               placeholder="e.g., EMP001" required>
+                        <div class="form-text">Enter your company Employee ID</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="role" class="form-label">Login as</label>
+                        <select class="form-select" id="role" name="role" required>
+                            <option value="">Choose your role...</option>
+                            <option value="driver">Driver - I want to offer rides</option>
+                            <option value="rider">Rider - I need a ride</option>
+                        </select>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-box-arrow-in-right"></i> Login
+                    </button>
+                </form>
+                
+                <hr class="mt-4">
+                <div class="text-center">
+                    <small class="text-muted">
+                        <strong>Demo Employee IDs:</strong><br>
+                        EMP001 (Alice Johnson), EMP002 (Bob Smith), EMP003 (Carol Davis)<br>
+                        EMP004 (David Wilson), EMP005 (Emma Brown)
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,265 @@
+import sqlite3
+import os
+from flask import Flask, render_template, request, redirect, url_for, session, flash, g
+from datetime import datetime
+
+app = Flask(__name__)
+app.secret_key = os.environ.get('SESSION_SECRET', 'ridepool_dev_secret')
+
+DATABASE = 'ridepool.db'
+
+def get_db():
+    """Get database connection"""
+    db = getattr(g, '_database', None)
+    if db is None:
+        db = g._database = sqlite3.connect(DATABASE)
+        db.row_factory = sqlite3.Row
+    return db
+
+@app.teardown_appcontext
+def close_db(exception):
+    """Close database connection"""
+    db = getattr(g, '_database', None)
+    if db is not None:
+        db.close()
+
+def init_db():
+    """Initialize database with required tables"""
+    with app.app_context():
+        db = get_db()
+        db.executescript('''
+            CREATE TABLE IF NOT EXISTS users (
+                employee_id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                email TEXT,
+                phone TEXT,
+                role TEXT DEFAULT 'both'
+            );
+            
+            CREATE TABLE IF NOT EXISTS journeys (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                driver_id TEXT NOT NULL,
+                route_from TEXT NOT NULL,
+                route_to TEXT NOT NULL,
+                departure_time TEXT NOT NULL,
+                available_seats INTEGER NOT NULL,
+                cost_method TEXT NOT NULL,
+                cost_amount REAL DEFAULT 0,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                status TEXT DEFAULT 'active',
+                FOREIGN KEY (driver_id) REFERENCES users (employee_id)
+            );
+            
+            CREATE TABLE IF NOT EXISTS ride_requests (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                journey_id INTEGER NOT NULL,
+                rider_id TEXT NOT NULL,
+                status TEXT DEFAULT 'pending',
+                requested_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                responded_at TEXT,
+                FOREIGN KEY (journey_id) REFERENCES journeys (id),
+                FOREIGN KEY (rider_id) REFERENCES users (employee_id)
+            );
+            
+            INSERT OR REPLACE INTO users (employee_id, name, email, phone) VALUES
+            ('EMP001', 'Alice Johnson', 'alice.johnson@company.com', '+1-555-0101'),
+            ('EMP002', 'Bob Smith', 'bob.smith@company.com', '+1-555-0102'),
+            ('EMP003', 'Carol Davis', 'carol.davis@company.com', '+1-555-0103'),
+            ('EMP004', 'David Wilson', 'david.wilson@company.com', '+1-555-0104'),
+            ('EMP005', 'Emma Brown', 'emma.brown@company.com', '+1-555-0105');
+        ''')
+        db.commit()
+
+@app.route('/')
+def index():
+    """Home page - redirect to login if not authenticated"""
+    if 'user_id' in session:
+        if session.get('role') == 'driver':
+            return redirect(url_for('driver_dashboard'))
+        else:
+            return redirect(url_for('rider_dashboard'))
+    return redirect(url_for('login'))
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    """Login page"""
+    if request.method == 'POST':
+        employee_id = request.form['employee_id'].upper()
+        role = request.form['role']
+        
+        db = get_db()
+        user = db.execute('SELECT * FROM users WHERE employee_id = ?', (employee_id,)).fetchone()
+        
+        if user:
+            session['user_id'] = user['employee_id']
+            session['user_name'] = user['name']
+            session['role'] = role
+            flash(f'Welcome, {user["name"]}! You are logged in as a {role}.', 'success')
+            
+            if role == 'driver':
+                return redirect(url_for('driver_dashboard'))
+            else:
+                return redirect(url_for('rider_dashboard'))
+        else:
+            flash('Invalid Employee ID. Please try again.', 'error')
+    
+    return render_template('login.html')
+
+@app.route('/logout')
+def logout():
+    """Logout user"""
+    session.clear()
+    flash('You have been logged out.', 'info')
+    return redirect(url_for('login'))
+
+@app.route('/driver')
+def driver_dashboard():
+    """Driver dashboard"""
+    if 'user_id' not in session or session.get('role') != 'driver':
+        return redirect(url_for('login'))
+    
+    db = get_db()
+    # Get driver's journeys
+    journeys = db.execute('''
+        SELECT j.*, COUNT(rr.id) as request_count,
+               COUNT(CASE WHEN rr.status = 'pending' THEN 1 END) as pending_count
+        FROM journeys j
+        LEFT JOIN ride_requests rr ON j.id = rr.journey_id
+        WHERE j.driver_id = ? AND j.status = 'active'
+        GROUP BY j.id
+        ORDER BY j.departure_time
+    ''', (session['user_id'],)).fetchall()
+    
+    # Get pending requests for driver's journeys
+    pending_requests = db.execute('''
+        SELECT rr.*, j.route_from, j.route_to, j.departure_time, u.name as rider_name
+        FROM ride_requests rr
+        JOIN journeys j ON rr.journey_id = j.id
+        JOIN users u ON rr.rider_id = u.employee_id
+        WHERE j.driver_id = ? AND rr.status = 'pending'
+        ORDER BY rr.requested_at DESC
+    ''', (session['user_id'],)).fetchall()
+    
+    return render_template('driver_dashboard.html', journeys=journeys, pending_requests=pending_requests)
+
+@app.route('/rider')
+def rider_dashboard():
+    """Rider dashboard"""
+    if 'user_id' not in session or session.get('role') != 'rider':
+        return redirect(url_for('login'))
+    
+    db = get_db()
+    # Get available journeys (excluding rider's own if they're also a driver)
+    journeys = db.execute('''
+        SELECT j.*, u.name as driver_name,
+               (j.available_seats - COUNT(CASE WHEN rr.status = 'approved' THEN 1 END)) as seats_left
+        FROM journeys j
+        JOIN users u ON j.driver_id = u.employee_id
+        LEFT JOIN ride_requests rr ON j.id = rr.journey_id
+        WHERE j.driver_id != ? AND j.status = 'active'
+        GROUP BY j.id
+        HAVING seats_left > 0
+        ORDER BY j.departure_time
+    ''', (session['user_id'],)).fetchall()
+    
+    # Get rider's requests
+    my_requests = db.execute('''
+        SELECT rr.*, j.route_from, j.route_to, j.departure_time, u.name as driver_name, u.phone as driver_phone
+        FROM ride_requests rr
+        JOIN journeys j ON rr.journey_id = j.id
+        JOIN users u ON j.driver_id = u.employee_id
+        WHERE rr.rider_id = ?
+        ORDER BY rr.requested_at DESC
+    ''', (session['user_id'],)).fetchall()
+    
+    return render_template('rider_dashboard.html', journeys=journeys, my_requests=my_requests)
+
+@app.route('/post_journey', methods=['GET', 'POST'])
+def post_journey():
+    """Post a new journey"""
+    if 'user_id' not in session or session.get('role') != 'driver':
+        return redirect(url_for('login'))
+    
+    if request.method == 'POST':
+        db = get_db()
+        db.execute('''
+            INSERT INTO journeys (driver_id, route_from, route_to, departure_time, 
+                                available_seats, cost_method, cost_amount)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            session['user_id'],
+            request.form['route_from'],
+            request.form['route_to'],
+            request.form['departure_time'],
+            int(request.form['available_seats']),
+            request.form['cost_method'],
+            float(request.form['cost_amount']) if request.form['cost_amount'] else 0
+        ))
+        db.commit()
+        flash('Journey posted successfully!', 'success')
+        return redirect(url_for('driver_dashboard'))
+    
+    return render_template('post_journey.html')
+
+@app.route('/request_ride/<int:journey_id>')
+def request_ride(journey_id):
+    """Request to join a journey"""
+    if 'user_id' not in session or session.get('role') != 'rider':
+        return redirect(url_for('login'))
+    
+    db = get_db()
+    # Check if already requested
+    existing = db.execute('''
+        SELECT * FROM ride_requests 
+        WHERE journey_id = ? AND rider_id = ?
+    ''', (journey_id, session['user_id'])).fetchone()
+    
+    if existing:
+        flash('You have already requested this ride.', 'warning')
+    else:
+        db.execute('''
+            INSERT INTO ride_requests (journey_id, rider_id)
+            VALUES (?, ?)
+        ''', (journey_id, session['user_id']))
+        db.commit()
+        flash('Ride request sent! The driver will review your request.', 'success')
+    
+    return redirect(url_for('rider_dashboard'))
+
+@app.route('/respond_request/<int:request_id>/<action>')
+def respond_request(request_id, action):
+    """Approve or reject a ride request"""
+    if 'user_id' not in session or session.get('role') != 'driver':
+        return redirect(url_for('login'))
+    
+    if action not in ['approve', 'reject']:
+        flash('Invalid action.', 'error')
+        return redirect(url_for('driver_dashboard'))
+    
+    db = get_db()
+    # Verify this request belongs to driver's journey
+    request_data = db.execute('''
+        SELECT rr.*, j.driver_id 
+        FROM ride_requests rr
+        JOIN journeys j ON rr.journey_id = j.id
+        WHERE rr.id = ?
+    ''', (request_id,)).fetchone()
+    
+    if not request_data or request_data['driver_id'] != session['user_id']:
+        flash('Invalid request.', 'error')
+        return redirect(url_for('driver_dashboard'))
+    
+    status = 'approved' if action == 'approve' else 'rejected'
+    db.execute('''
+        UPDATE ride_requests 
+        SET status = ?, responded_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+    ''', (status, request_id))
+    db.commit()
+    
+    flash(f'Request {status}!', 'success')
+    return redirect(url_for('driver_dashboard'))
+
+if __name__ == '__main__':
+    init_db()
+    app.run(debug=True, host='0.0.0.0', port=5000)

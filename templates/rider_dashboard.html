@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Rider Dashboard - RidePool Prototype{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1><i class="bi bi-search"></i> Rider Dashboard</h1>
+        <p class="lead">Find and request rides from your colleagues</p>
+    </div>
+</div>
+
+<!-- My Ride Requests -->
+{% if my_requests %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h3><i class="bi bi-clock-history"></i> My Ride Requests</h3>
+        <div class="row">
+            {% for request in my_requests %}
+            <div class="col-md-6 mb-3">
+                <div class="card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h5 class="card-title">{{ request.route_from }} → {{ request.route_to }}</h5>
+                            <span class="badge bg-{{ 'success' if request.status == 'approved' else 'warning' if request.status == 'pending' else 'danger' }}">
+                                {{ request.status|title }}
+                            </span>
+                        </div>
+                        
+                        <p class="card-text">
+                            <i class="bi bi-person"></i> Driver: {{ request.driver_name }}<br>
+                            <i class="bi bi-clock"></i> {{ request.departure_time }}<br>
+                            <small class="text-muted">Requested: {{ request.requested_at }}</small>
+                        </p>
+                        
+                        {% if request.status == 'approved' %}
+                        <div class="alert alert-success p-2 mb-0">
+                            <strong>Ride Confirmed!</strong><br>
+                            <i class="bi bi-telephone"></i> Contact: {{ request.driver_phone }}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Available Journeys -->
+<div class="row">
+    <div class="col-12">
+        <h3><i class="bi bi-geo-alt"></i> Available Journeys</h3>
+        
+        {% if journeys %}
+            <div class="row">
+                {% for journey in journeys %}
+                <div class="col-md-6 mb-3">
+                    <div class="card ride-card h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h5 class="card-title">
+                                    <i class="bi bi-arrow-right"></i> {{ journey.route_from }} → {{ journey.route_to }}
+                                </h5>
+                                <span class="badge bg-primary">{{ journey.seats_left }} seat(s)</span>
+                            </div>
+                            
+                            <p class="card-text">
+                                <i class="bi bi-person"></i> Driver: {{ journey.driver_name }}<br>
+                                <i class="bi bi-clock"></i> {{ journey.departure_time }}<br>
+                                <i class="bi bi-currency-dollar"></i> 
+                                {% if journey.cost_method == 'free' %}
+                                    Free ride
+                                {% elif journey.cost_method == 'fixed' %}
+                                    ${{ "%.2f"|format(journey.cost_amount) }} per person
+                                {% else %}
+                                    Cost shared equally
+                                {% endif %}
+                            </p>
+                            
+                            <a href="{{ url_for('request_ride', journey_id=journey.id) }}" 
+                               class="btn btn-primary">
+                                <i class="bi bi-hand-thumbs-up"></i> Request Ride
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i> No available journeys at the moment. Check back later!
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
