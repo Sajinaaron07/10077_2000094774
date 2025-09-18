@@ -47,12 +47,14 @@ def init_db():
     """Initialize database with required tables"""
     with app.app_context():
         db = get_db()
+        # Create base tables
         db.executescript('''
             CREATE TABLE IF NOT EXISTS users (
                 employee_id TEXT PRIMARY KEY,
                 name TEXT NOT NULL,
                 email TEXT,
                 phone TEXT,
+                password TEXT,
                 role TEXT DEFAULT 'both'
             );
             
@@ -61,10 +63,13 @@ def init_db():
                 driver_id TEXT NOT NULL,
                 route_from TEXT NOT NULL,
                 route_to TEXT NOT NULL,
+                pickup_location TEXT,
+                destination_location TEXT,
                 departure_time TEXT NOT NULL,
                 available_seats INTEGER NOT NULL,
                 cost_method TEXT NOT NULL,
                 cost_amount REAL DEFAULT 0,
+                fare_per_person REAL DEFAULT 0,
                 created_at TEXT DEFAULT CURRENT_TIMESTAMP,
                 status TEXT DEFAULT 'active',
                 FOREIGN KEY (driver_id) REFERENCES users (employee_id)
@@ -80,13 +85,36 @@ def init_db():
                 FOREIGN KEY (journey_id) REFERENCES journeys (id),
                 FOREIGN KEY (rider_id) REFERENCES users (employee_id)
             );
-            
-            INSERT OR REPLACE INTO users (employee_id, name, email, phone) VALUES
-            ('EMP001', 'Alice Johnson', 'alice.johnson@company.com', '+1-555-0101'),
-            ('EMP002', 'Bob Smith', 'bob.smith@company.com', '+1-555-0102'),
-            ('EMP003', 'Carol Davis', 'carol.davis@company.com', '+1-555-0103'),
-            ('EMP004', 'David Wilson', 'david.wilson@company.com', '+1-555-0104'),
-            ('EMP005', 'Emma Brown', 'emma.brown@company.com', '+1-555-0105');
+        ''')
+        
+        # Add password column if it doesn't exist
+        try:
+            db.execute('ALTER TABLE users ADD COLUMN password TEXT')
+        except:
+            pass  # Column already exists
+        
+        # Add enhanced location columns if they don't exist
+        try:
+            db.execute('ALTER TABLE journeys ADD COLUMN pickup_location TEXT')
+        except:
+            pass
+        try:
+            db.execute('ALTER TABLE journeys ADD COLUMN destination_location TEXT')
+        except:
+            pass
+        try:
+            db.execute('ALTER TABLE journeys ADD COLUMN fare_per_person REAL DEFAULT 0')
+        except:
+            pass
+        
+        # Insert or update users with passwords
+        db.executescript('''
+            INSERT OR REPLACE INTO users (employee_id, name, email, phone, password) VALUES
+            ('EMP001', 'Alice Johnson', 'alice.johnson@company.com', '+1-555-0101', 'alice123'),
+            ('EMP002', 'Bob Smith', 'bob.smith@company.com', '+1-555-0102', 'bob123'),
+            ('EMP003', 'Carol Davis', 'carol.davis@company.com', '+1-555-0103', 'carol123'),
+            ('EMP004', 'David Wilson', 'david.wilson@company.com', '+1-555-0104', 'david123'),
+            ('EMP005', 'Emma Brown', 'emma.brown@company.com', '+1-555-0105', 'emma123');
         ''')
         db.commit()
 
@@ -131,9 +159,13 @@ def login():
                 flash('Admin user configuration error. Please contact system administrator.', 'error')
                 return render_template('login.html')
         
-        # Regular driver/rider authentication
+        # Regular driver/rider authentication with password validation
+        if not password:
+            flash('Password is required.', 'error')
+            return render_template('login.html')
+        
         db = get_db()
-        user = db.execute('SELECT * FROM users WHERE employee_id = ?', (employee_id,)).fetchone()
+        user = db.execute('SELECT * FROM users WHERE employee_id = ? AND password = ?', (employee_id, password)).fetchone()
         
         if user:
             session['user_id'] = user['employee_id']
@@ -146,7 +178,7 @@ def login():
             else:
                 return redirect(url_for('rider_dashboard'))
         else:
-            flash('Invalid Employee ID. Please try again.', 'error')
+            flash('Invalid Employee ID or password. Please try again.', 'error')
     
     return render_template('login.html')
 
@@ -230,19 +262,33 @@ def post_journey():
         return redirect(url_for('login'))
     
     if request.method == 'POST':
+        # Calculate fare per person based on cost method
+        cost_method = request.form['cost_method']
+        cost_amount = float(request.form['cost_amount']) if request.form['cost_amount'] else 0
+        available_seats = int(request.form['available_seats'])
+        
+        fare_per_person = 0
+        if cost_method == 'split' and available_seats > 0:
+            fare_per_person = cost_amount / available_seats
+        elif cost_method == 'fixed':
+            fare_per_person = cost_amount
+        
         db = get_db()
         db.execute('''
-            INSERT INTO journeys (driver_id, route_from, route_to, departure_time, 
-                                available_seats, cost_method, cost_amount)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO journeys (driver_id, route_from, route_to, pickup_location, destination_location,
+                                departure_time, available_seats, cost_method, cost_amount, fare_per_person)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ''', (
             session['user_id'],
             request.form['route_from'],
             request.form['route_to'],
+            request.form['pickup_location'],
+            request.form['destination_location'],
             request.form['departure_time'],
-            int(request.form['available_seats']),
-            request.form['cost_method'],
-            float(request.form['cost_amount']) if request.form['cost_amount'] else 0
+            available_seats,
+            cost_method,
+            cost_amount,
+            fare_per_person
         ))
         db.commit()
         flash('Journey posted successfully!', 'success')

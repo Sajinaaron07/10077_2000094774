@@ -29,11 +29,11 @@
                         </select>
                     </div>
                     
-                    <div class="mb-3" id="password_field" style="display: none;">
-                        <label for="password" class="form-label">Admin Password</label>
+                    <div class="mb-3" id="password_field">
+                        <label for="password" class="form-label">Password</label>
                         <input type="password" class="form-control" id="password" name="password" 
-                               placeholder="Enter admin password">
-                        <div class="form-text">Required for admin access</div>
+                               placeholder="Enter your password" required>
+                        <div class="form-text" id="password_help">Enter your employee password</div>
                     </div>
                     
                     <button type="submit" class="btn btn-hexaware w-100">
@@ -44,10 +44,10 @@
                 <hr class="mt-4">
                 <div class="text-center">
                     <small class="text-muted">
-                        <strong>Demo Employee IDs:</strong><br>
-                        EMP001 (Alice Johnson), EMP002 (Bob Smith), EMP003 (Carol Davis)<br>
-                        EMP004 (David Wilson), EMP005 (Emma Brown)<br>
-                        <strong>Admin Access:</strong> Contact system administrator for credentials
+                        <strong>Demo Credentials:</strong><br>
+                        <strong>Employee Login:</strong> EMP001/alice123, EMP002/bob123, EMP003/carol123<br>
+                        EMP004/david123, EMP005/emma123<br>
+                        <strong>Admin Access:</strong> EMP001 + admin password
                     </small>
                 </div>
             </div>
@@ -60,16 +60,12 @@
 <script>
 function togglePasswordField() {
     const role = document.getElementById('role').value;
-    const passwordField = document.getElementById('password_field');
-    const passwordInput = document.getElementById('password');
+    const passwordHelp = document.getElementById('password_help');
     
     if (role === 'admin') {
-        passwordField.style.display = 'block';
-        passwordInput.required = true;
+        passwordHelp.textContent = 'Enter admin password for administrative access';
     } else {
-        passwordField.style.display = 'none';
-        passwordInput.required = false;
-        passwordInput.value = '';
+        passwordHelp.textContent = 'Enter your employee password';
     }
 }
 </script>
