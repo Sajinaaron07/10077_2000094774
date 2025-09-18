@@ -51,7 +51,29 @@
 <!-- Available Journeys -->
 <div class="row">
     <div class="col-12">
-        <h3><i class="bi bi-geo-alt"></i> Available Journeys</h3>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3><i class="bi bi-geo-alt"></i> Available Journeys</h3>
+            
+            <!-- Sorting Options -->
+            <div class="btn-group" role="group" aria-label="Sort options">
+                <a href="{{ url_for('rider_dashboard', sort='time') }}" 
+                   class="btn btn-outline-hexaware {{ 'active' if current_sort == 'time' else '' }}">
+                    <i class="bi bi-clock"></i> Time
+                </a>
+                <a href="{{ url_for('rider_dashboard', sort='route') }}" 
+                   class="btn btn-outline-hexaware {{ 'active' if current_sort == 'route' else '' }}">
+                    <i class="bi bi-signpost"></i> Route
+                </a>
+                <a href="{{ url_for('rider_dashboard', sort='seats') }}" 
+                   class="btn btn-outline-hexaware {{ 'active' if current_sort == 'seats' else '' }}">
+                    <i class="bi bi-people"></i> Seats
+                </a>
+                <a href="{{ url_for('rider_dashboard', sort='cost') }}" 
+                   class="btn btn-outline-hexaware {{ 'active' if current_sort == 'cost' else '' }}">
+                    <i class="bi bi-currency-dollar"></i> Cost
+                </a>
+            </div>
+        </div>
         
         {% if journeys %}
             <div class="row">

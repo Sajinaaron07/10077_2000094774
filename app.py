@@ -238,13 +238,32 @@ def driver_dashboard():
 
 @app.route('/rider')
 def rider_dashboard():
-    """Rider dashboard"""
+    """Rider dashboard with sorting options"""
     if 'user_id' not in session or session.get('role') != 'rider':
         return redirect(url_for('login'))
     
+    # Get sorting parameter
+    sort_by = request.args.get('sort', 'time')  # Default sort by time
+    
+    # Define sorting options
+    sort_options = {
+        'time': 'j.departure_time',
+        'route': 'j.route_from, j.route_to, j.departure_time', 
+        'seats': '(j.available_seats - COALESCE(approved_requests.count, 0)) DESC, j.departure_time',
+        'cost': '''CASE 
+                     WHEN j.cost_method = 'free' THEN 0
+                     WHEN j.cost_method = 'fixed' THEN j.cost_amount
+                     WHEN j.cost_method = 'split' THEN j.fare_per_person
+                     ELSE 999
+                   END, j.departure_time'''
+    }
+    
+    # Use provided sort option or default to time
+    order_clause = sort_options.get(sort_by, sort_options['time'])
+    
     db = get_db()
     # Get available journeys (excluding rider's own if they're also a driver)
-    journeys = db.execute('''
+    journeys = db.execute(f'''
         SELECT j.*, u.name as driver_name,
                (j.available_seats - COALESCE(approved_requests.count, 0)) as seats_left
         FROM journeys j
@@ -257,7 +276,7 @@ def rider_dashboard():
         ) approved_requests ON j.id = approved_requests.journey_id
         WHERE j.driver_id != ? AND j.status = 'active'
         AND (j.available_seats - COALESCE(approved_requests.count, 0)) > 0
-        ORDER BY j.departure_time
+        ORDER BY {order_clause}
     ''', (session['user_id'],)).fetchall()
     
     # Get rider's requests
@@ -270,7 +289,7 @@ def rider_dashboard():
         ORDER BY rr.requested_at DESC
     ''', (session['user_id'],)).fetchall()
     
-    return render_template('rider_dashboard.html', journeys=journeys, my_requests=my_requests)
+    return render_template('rider_dashboard.html', journeys=journeys, my_requests=my_requests, current_sort=sort_by)
 
 @app.route('/post_journey', methods=['GET', 'POST'])
 def post_journey():
