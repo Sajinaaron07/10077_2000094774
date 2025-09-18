@@ -145,25 +145,36 @@ def login():
         role = request.form['role']
         password = request.form.get('password', '')
         
-        # Admin authentication with environment-based password and designated admin ID
+        # Admin authentication - two methods:
+        # 1. Super Admin with environment password (EMP001 + admin password)
+        # 2. Regular employees with admin privileges (their employee credentials)
         if role == 'admin':
-            if password != ADMIN_PASSWORD or employee_id != ADMIN_EMPLOYEE_ID:
-                flash('Invalid admin credentials. Please try again.', 'error')
-                return render_template('login.html')
-            
-            # Validate the designated admin employee ID exists
             db = get_db()
-            user = db.execute('SELECT * FROM users WHERE employee_id = ?', (ADMIN_EMPLOYEE_ID,)).fetchone()
             
-            if user:
-                session['user_id'] = user['employee_id']
-                session['user_name'] = user['name']
-                session['role'] = 'admin'
-                flash(f'Welcome Admin {user["name"]}! You have administrative access.', 'success')
-                return redirect(url_for('admin_dashboard'))
+            # Method 1: Super Admin authentication
+            if employee_id == ADMIN_EMPLOYEE_ID and password == ADMIN_PASSWORD:
+                user = db.execute('SELECT * FROM users WHERE employee_id = ?', (ADMIN_EMPLOYEE_ID,)).fetchone()
+                if user:
+                    session['user_id'] = user['employee_id']
+                    session['user_name'] = user['name']
+                    session['role'] = 'admin'
+                    flash(f'Welcome Super Admin {user["name"]}! You have administrative access.', 'success')
+                    return redirect(url_for('admin_dashboard'))
+            
+            # Method 2: Employee with admin privileges
             else:
-                flash('Admin user configuration error. Please contact system administrator.', 'error')
-                return render_template('login.html')
+                user = db.execute('SELECT * FROM users WHERE employee_id = ? AND password = ? AND is_admin = 1', 
+                                (employee_id, password)).fetchone()
+                if user:
+                    session['user_id'] = user['employee_id']
+                    session['user_name'] = user['name']
+                    session['role'] = 'admin'
+                    flash(f'Welcome Admin {user["name"]}! You have administrative access.', 'success')
+                    return redirect(url_for('admin_dashboard'))
+            
+            # If neither method worked, show error
+            flash('Invalid admin credentials or insufficient privileges. Please try again.', 'error')
+            return render_template('login.html')
         
         # Regular driver/rider authentication with password validation
         if not password:
