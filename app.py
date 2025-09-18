@@ -93,6 +93,12 @@ def init_db():
         except:
             pass  # Column already exists
         
+        # Add is_admin column if it doesn't exist
+        try:
+            db.execute('ALTER TABLE users ADD COLUMN is_admin BOOLEAN DEFAULT 0')
+        except:
+            pass  # Column already exists
+        
         # Add enhanced location columns if they don't exist
         try:
             db.execute('ALTER TABLE journeys ADD COLUMN pickup_location TEXT')
@@ -107,14 +113,14 @@ def init_db():
         except:
             pass
         
-        # Insert or update users with passwords
+        # Insert or update users with passwords and admin status
         db.executescript('''
-            INSERT OR REPLACE INTO users (employee_id, name, email, phone, password) VALUES
-            ('EMP001', 'Alice Johnson', 'alice.johnson@company.com', '+1-555-0101', 'alice123'),
-            ('EMP002', 'Bob Smith', 'bob.smith@company.com', '+1-555-0102', 'bob123'),
-            ('EMP003', 'Carol Davis', 'carol.davis@company.com', '+1-555-0103', 'carol123'),
-            ('EMP004', 'David Wilson', 'david.wilson@company.com', '+1-555-0104', 'david123'),
-            ('EMP005', 'Emma Brown', 'emma.brown@company.com', '+1-555-0105', 'emma123');
+            INSERT OR REPLACE INTO users (employee_id, name, email, phone, password, is_admin) VALUES
+            ('EMP001', 'Alice Johnson', 'alice.johnson@company.com', '+1-555-0101', 'alice123', 1),
+            ('EMP002', 'Bob Smith', 'bob.smith@company.com', '+1-555-0102', 'bob123', 0),
+            ('EMP003', 'Carol Davis', 'carol.davis@company.com', '+1-555-0103', 'carol123', 0),
+            ('EMP004', 'David Wilson', 'david.wilson@company.com', '+1-555-0104', 'david123', 0),
+            ('EMP005', 'Emma Brown', 'emma.brown@company.com', '+1-555-0105', 'emma123', 0);
         ''')
         db.commit()
 
@@ -394,7 +400,7 @@ def admin_dashboard():
     
     # Get all employees for admin management
     all_employees = db.execute('''
-        SELECT employee_id, name, email, phone, role
+        SELECT employee_id, name, email, phone, role, is_admin
         FROM users
         ORDER BY employee_id
     ''').fetchall()
@@ -517,6 +523,48 @@ def reset_password():
         flash(f'Password reset successfully for {employee["name"]} ({employee_id})!', 'success')
     except Exception as e:
         flash(f'Error resetting password: {str(e)}', 'error')
+    
+    return redirect(url_for('admin_dashboard'))
+
+@app.route('/admin/promote_admin', methods=['POST'])
+def promote_admin():
+    """Admin promote employee to admin status"""
+    if 'user_id' not in session or session.get('role') != 'admin':
+        return redirect(url_for('login'))
+    
+    employee_id = request.form['employee_id']
+    action = request.form['action']  # 'promote' or 'revoke'
+    
+    # Validate input
+    if not employee_id or action not in ['promote', 'revoke']:
+        flash('Invalid request parameters.', 'error')
+        return redirect(url_for('admin_dashboard'))
+    
+    db = get_db()
+    
+    # Check if employee exists
+    employee = db.execute('SELECT * FROM users WHERE employee_id = ?', (employee_id,)).fetchone()
+    if not employee:
+        flash(f'Employee ID {employee_id} not found.', 'error')
+        return redirect(url_for('admin_dashboard'))
+    
+    # Prevent self-demotion (removing own admin status)
+    if action == 'revoke' and employee_id == session['user_id']:
+        flash('You cannot revoke your own admin status.', 'error')
+        return redirect(url_for('admin_dashboard'))
+    
+    try:
+        new_admin_status = 1 if action == 'promote' else 0
+        db.execute('''
+            UPDATE users SET is_admin = ?
+            WHERE employee_id = ?
+        ''', (new_admin_status, employee_id))
+        db.commit()
+        
+        action_text = 'promoted to admin' if action == 'promote' else 'admin status revoked'
+        flash(f'{employee["name"]} ({employee_id}) has been {action_text}!', 'success')
+    except Exception as e:
+        flash(f'Error updating admin status: {str(e)}', 'error')
     
     return redirect(url_for('admin_dashboard'))
 

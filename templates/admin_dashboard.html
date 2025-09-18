@@ -86,6 +86,52 @@
     </div>
 </div>
 
+<!-- Admin Management Section -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0"><i class="bi bi-shield-check"></i> Admin Privileges Management</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('promote_admin') }}">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="employee_id_admin" class="form-label">Employee</label>
+                            <select class="form-select" id="employee_id_admin" name="employee_id" required>
+                                <option value="">Select employee...</option>
+                                {% for employee in employees %}
+                                    <option value="{{ employee.employee_id }}">
+                                        {{ employee.employee_id }} - {{ employee.name }}
+                                        {% if employee.is_admin %}<span class="text-danger">(Admin)</span>{% endif %}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="admin_action" class="form-label">Action</label>
+                            <select class="form-select" id="admin_action" name="action" required>
+                                <option value="">Choose action...</option>
+                                <option value="promote">Promote to Admin</option>
+                                <option value="revoke">Revoke Admin Status</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3 d-flex align-items-end">
+                            <button type="submit" class="btn btn-danger">
+                                <i class="bi bi-shield-exclamation"></i> Update Admin Status
+                            </button>
+                        </div>
+                    </div>
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <strong>Warning:</strong> Admin privileges allow full system access including employee management and password resets. Use with caution.
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Employee List -->
 <div class="row mb-4">
     <div class="col-12">
@@ -100,6 +146,7 @@
                             <th>Email</th>
                             <th>Phone</th>
                             <th>Role</th>
+                            <th>Admin Status</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -111,6 +158,13 @@
                             <td>{{ employee.phone or 'N/A' }}</td>
                             <td>
                                 <span class="badge bg-secondary">{{ employee.role|title }}</span>
+                            </td>
+                            <td>
+                                {% if employee.is_admin %}
+                                    <span class="badge bg-danger"><i class="bi bi-shield-check"></i> Admin</span>
+                                {% else %}
+                                    <span class="badge bg-light text-dark">Regular User</span>
+                                {% endif %}
                             </td>
                         </tr>
                         {% endfor %}
