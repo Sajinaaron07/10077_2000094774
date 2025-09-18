@@ -20,247 +20,68 @@
             --hexaware-blue: #1a2f73;
             --hexaware-blue-dark: #152654;
             --hexaware-blue-light: #3b82f6;
-            --glass-bg: rgba(255, 255, 255, 0.1);
-            --glass-bg-dark: rgba(26, 47, 115, 0.15);
-            --glass-border: rgba(255, 255, 255, 0.2);
-            --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
         }
         
-        /* Liquid Glass Body Background */
-        body {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            background-attachment: fixed;
-            min-height: 100vh;
-            position: relative;
-        }
-        
-        body::before {
-            content: '';
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: 
-                radial-gradient(ellipse at top, rgba(26, 47, 115, 0.3) 0%, transparent 50%),
-                radial-gradient(ellipse at bottom, rgba(59, 130, 246, 0.3) 0%, transparent 50%);
-            pointer-events: none;
-            z-index: -1;
-        }
-        
-        /* Liquid Glass Navigation */
-        .navbar {
-            background: rgba(26, 47, 115, 0.25) !important;
-            backdrop-filter: blur(20px);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
-        }
-        
+        /* Hexaride brand styling with custom Buckin font */
         .navbar-brand {
             font-family: 'Buckin', 'Arial Black', sans-serif;
             font-weight: bold;
             font-size: 1.8rem;
             letter-spacing: 1px;
             text-transform: uppercase;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
         }
         
-        /* Liquid Glass Cards */
-        .card {
-            background: var(--glass-bg) !important;
-            backdrop-filter: blur(20px);
-            border: 1px solid var(--glass-border) !important;
-            border-radius: 15px !important;
-            box-shadow: var(--glass-shadow) !important;
-            transition: all 0.3s ease;
-        }
-        
-        .card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 15px 40px 0 rgba(31, 38, 135, 0.5) !important;
-        }
-        
-        .card-header {
-            background: var(--glass-bg-dark) !important;
-            backdrop-filter: blur(20px);
-            border-bottom: 1px solid var(--glass-border) !important;
-            border-radius: 15px 15px 0 0 !important;
-        }
-        
-        /* Liquid Glass Forms */
-        .form-control, .form-select {
-            background: rgba(255, 255, 255, 0.1) !important;
-            backdrop-filter: blur(10px);
-            border: 1px solid var(--glass-border) !important;
-            border-radius: 10px !important;
-            color: #333 !important;
-            transition: all 0.3s ease;
-        }
-        
-        .form-control:focus, .form-select:focus {
-            background: rgba(255, 255, 255, 0.2) !important;
-            border-color: rgba(26, 47, 115, 0.5) !important;
-            box-shadow: 0 0 0 0.25rem rgba(26, 47, 115, 0.25) !important;
-            transform: scale(1.02);
-        }
-        
-        .form-control::placeholder {
-            color: rgba(51, 51, 51, 0.7) !important;
-        }
-        
-        /* Liquid Glass Buttons */
-        .btn {
-            backdrop-filter: blur(20px);
-            border-radius: 25px !important;
-            border: 1px solid var(--glass-border);
-            transition: all 0.3s ease;
-            font-weight: 500;
+        /* Custom Hexaware theme colors */
+        .bg-hexaware {
+            background-color: var(--hexaware-blue) !important;
         }
         
         .btn-hexaware {
-            background: linear-gradient(135deg, var(--hexaware-blue) 0%, var(--hexaware-blue-light) 100%);
-            color: white;
-            box-shadow: 0 4px 15px rgba(26, 47, 115, 0.3);
-        }
-        
-        .btn-hexaware:hover {
-            background: linear-gradient(135deg, var(--hexaware-blue-dark) 0%, var(--hexaware-blue) 100%);
-            transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(26, 47, 115, 0.4);
+            background-color: var(--hexaware-blue);
+            border-color: var(--hexaware-blue);
             color: white;
         }
         
-        .btn-warning {
-            background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);
-            color: #333;
-            box-shadow: 0 4px 15px rgba(255, 193, 7, 0.3);
-        }
-        
-        .btn-danger {
-            background: linear-gradient(135deg, #dc3545 0%, #e74c3c 100%);
+        .btn-hexaware:hover, .btn-hexaware:focus {
+            background-color: var(--hexaware-blue-dark);
+            border-color: var(--hexaware-blue-dark);
             color: white;
-            box-shadow: 0 4px 15px rgba(220, 53, 69, 0.3);
-        }
-        
-        /* Liquid Glass Tables */
-        .table {
-            background: transparent !important;
-        }
-        
-        .table-dark {
-            background: var(--glass-bg-dark) !important;
-            backdrop-filter: blur(20px);
-        }
-        
-        .table-striped > tbody > tr:nth-of-type(odd) > td {
-            background: rgba(255, 255, 255, 0.05);
-        }
-        
-        /* Liquid Glass Badges */
-        .badge {
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 15px;
-            padding: 0.35em 0.75em;
         }
         
         .badge.bg-hexaware {
-            background: linear-gradient(135deg, var(--hexaware-blue) 0%, var(--hexaware-blue-light) 100%) !important;
+            background-color: var(--hexaware-blue) !important;
         }
         
-        /* Liquid Glass Alerts */
-        .alert {
-            background: rgba(255, 255, 255, 0.15) !important;
-            backdrop-filter: blur(20px);
-            border: 1px solid var(--glass-border) !important;
-            border-radius: 15px !important;
-            color: #333 !important;
-        }
-        
-        .alert-success {
-            background: rgba(25, 135, 84, 0.2) !important;
-            border-color: rgba(25, 135, 84, 0.3) !important;
-            color: #0f5132 !important;
-        }
-        
-        .alert-danger {
-            background: rgba(220, 53, 69, 0.2) !important;
-            border-color: rgba(220, 53, 69, 0.3) !important;
-            color: #842029 !important;
-        }
-        
-        .alert-warning {
-            background: rgba(255, 193, 7, 0.2) !important;
-            border-color: rgba(255, 193, 7, 0.3) !important;
-            color: #664d03 !important;
-        }
-        
-        /* Special Glass Effects */
-        .ride-card {
-            transition: all 0.3s ease;
-            position: relative;
-            overflow: hidden;
-        }
-        
-        .ride-card::before {
-            content: '';
+        .notification-badge {
             position: absolute;
-            top: 0;
-            left: -100%;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
-            transition: left 0.5s;
+            top: -5px;
+            right: -5px;
+            background: #dc3545;
+            color: white;
+            border-radius: 50%;
+            font-size: 0.8em;
+            padding: 2px 6px;
+            min-width: 18px;
+            text-align: center;
         }
-        
-        .ride-card:hover::before {
-            left: 100%;
+        .ride-card {
+            transition: transform 0.2s;
         }
-        
         .ride-card:hover {
-            transform: translateY(-8px) scale(1.02);
+            transform: translateY(-2px);
         }
-        
-        /* Status Colors */
-        .status-pending { color: #f39c12; }
-        .status-approved { color: #27ae60; }
-        .status-rejected { color: #e74c3c; }
-        
-        /* Container Styling */
-        .container {
-            position: relative;
-            z-index: 1;
+        .status-pending {
+            color: #f39c12;
         }
-        
-        /* Glassmorphism Background Shapes */
-        .bg-glass {
-            background: var(--glass-bg) !important;
-            backdrop-filter: blur(20px);
-            border: 1px solid var(--glass-border);
+        .status-approved {
+            color: #27ae60;
         }
-        
-        /* Enhanced Typography */
-        h1, h2, h3, h4, h5, h6 {
-            text-shadow: 1px 1px 3px rgba(0,0,0,0.2);
+        .status-rejected {
+            color: #e74c3c;
         }
-        
-        /* Scrollbar Styling */
-        ::-webkit-scrollbar {
-            width: 8px;
-        }
-        
-        ::-webkit-scrollbar-track {
-            background: rgba(255, 255, 255, 0.1);
-        }
-        
-        ::-webkit-scrollbar-thumb {
-            background: var(--glass-bg-dark);
-            border-radius: 10px;
-            backdrop-filter: blur(10px);
-        }
-        
-        ::-webkit-scrollbar-thumb:hover {
-            background: rgba(26, 47, 115, 0.3);
+        .navbar-logo {
+            height: 30px;
+            margin-right: 10px;
         }
     </style>
 </head>
