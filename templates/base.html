@@ -20,6 +20,29 @@
             --hexaware-blue: #1a2f73;
             --hexaware-blue-dark: #152654;
             --hexaware-blue-light: #3b82f6;
+            --hexaware-gradient: linear-gradient(135deg, #1a2f73 0%, #3b82f6 100%);
+            --hexaware-gradient-light: linear-gradient(135deg, #f8faff 0%, #e8f2ff 100%);
+            --shadow-sm: 0 2px 4px rgba(26, 47, 115, 0.08);
+            --shadow-md: 0 4px 12px rgba(26, 47, 115, 0.12);
+            --shadow-lg: 0 8px 25px rgba(26, 47, 115, 0.15);
+            --shadow-xl: 0 20px 40px rgba(26, 47, 115, 0.18);
+            --border-radius: 12px;
+            --border-radius-lg: 16px;
+        }
+        
+        /* Premium body styling */
+        body {
+            background: linear-gradient(135deg, #f8faff 0%, #e8f4ff 50%, #f0f7ff 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        /* Enhanced navbar with glass effect */
+        .navbar {
+            background: rgba(26, 47, 115, 0.95) !important;
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: var(--shadow-md);
         }
         
         /* Hexaride brand styling with custom Buckin font */
@@ -29,77 +52,318 @@
             font-size: 1.8rem;
             letter-spacing: 1px;
             text-transform: uppercase;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
         }
         
-        /* Custom Hexaware theme colors */
-        .bg-hexaware {
-            background-color: var(--hexaware-blue) !important;
+        /* Premium container styling */
+        .container {
+            max-width: 1200px;
+        }
+        
+        /* Enhanced cards with premium shadows */
+        .card {
+            border: none;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-md);
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+        
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .card-header {
+            border-bottom: 1px solid rgba(26, 47, 115, 0.1);
+            background: var(--hexaware-gradient-light);
+            padding: 1.5rem;
+        }
+        
+        .card-body {
+            padding: 1.5rem;
+        }
+        
+        /* Premium buttons */
+        .btn {
+            border-radius: 8px;
+            padding: 0.75rem 1.5rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: all 0.3s ease;
+            border: none;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s ease;
+        }
+        
+        .btn:hover::before {
+            left: 100%;
         }
         
         .btn-hexaware {
-            background-color: var(--hexaware-blue);
-            border-color: var(--hexaware-blue);
+            background: var(--hexaware-gradient);
             color: white;
+            box-shadow: var(--shadow-sm);
         }
         
         .btn-hexaware:hover, .btn-hexaware:focus {
-            background-color: var(--hexaware-blue-dark);
-            border-color: var(--hexaware-blue-dark);
+            background: linear-gradient(135deg, #152654 0%, #1a2f73 100%);
             color: white;
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
         }
         
         .btn-outline-hexaware {
             color: var(--hexaware-blue);
-            border-color: var(--hexaware-blue);
-            background-color: transparent;
+            border: 2px solid var(--hexaware-blue);
+            background: transparent;
         }
         
         .btn-outline-hexaware:hover, .btn-outline-hexaware:focus {
-            background-color: var(--hexaware-blue);
+            background: var(--hexaware-gradient);
             border-color: var(--hexaware-blue);
             color: white;
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-sm);
         }
         
         .btn-outline-hexaware.active {
-            background-color: var(--hexaware-blue);
+            background: var(--hexaware-gradient);
             border-color: var(--hexaware-blue);
             color: white;
+            box-shadow: var(--shadow-sm);
         }
         
-        .badge.bg-hexaware {
-            background-color: var(--hexaware-blue) !important;
+        /* Enhanced form styling */
+        .form-control, .form-select {
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 0.875rem 1rem;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.8);
         }
         
+        .form-control:focus, .form-select:focus {
+            border-color: var(--hexaware-blue);
+            box-shadow: 0 0 0 0.2rem rgba(26, 47, 115, 0.15);
+            background: white;
+        }
+        
+        .form-label {
+            font-weight: 600;
+            color: var(--hexaware-blue-dark);
+            margin-bottom: 0.75rem;
+        }
+        
+        /* Premium badges */
+        .badge {
+            border-radius: 6px;
+            padding: 0.5rem 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .bg-hexaware, .badge.bg-hexaware {
+            background: var(--hexaware-gradient) !important;
+            color: white;
+        }
+        
+        .badge.bg-success {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%) !important;
+        }
+        
+        .badge.bg-warning {
+            background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%) !important;
+        }
+        
+        .badge.bg-danger {
+            background: linear-gradient(135deg, #dc3545 0%, #e83e8c 100%) !important;
+        }
+        
+        /* Premium alerts */
+        .alert {
+            border: none;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-sm);
+            border-left: 4px solid;
+        }
+        
+        .alert-success {
+            background: linear-gradient(135deg, #d1ffe1 0%, #a8f5ba 100%);
+            border-left-color: #28a745;
+            color: #155724;
+        }
+        
+        .alert-danger {
+            background: linear-gradient(135deg, #ffe1e1 0%, #ffb3ba 100%);
+            border-left-color: #dc3545;
+            color: #721c24;
+        }
+        
+        .alert-warning {
+            background: linear-gradient(135deg, #fff3cd 0%, #ffe69c 100%);
+            border-left-color: #ffc107;
+            color: #856404;
+        }
+        
+        .alert-info {
+            background: linear-gradient(135deg, #d1ecf1 0%, #bee5eb 100%);
+            border-left-color: #17a2b8;
+            color: #0c5460;
+        }
+        
+        /* Enhanced ride cards */
+        .ride-card {
+            transition: all 0.3s ease;
+            border: 1px solid rgba(26, 47, 115, 0.08);
+        }
+        
+        .ride-card:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-xl);
+        }
+        
+        /* Premium page headers */
+        h1, h2, h3, h4, h5, h6 {
+            color: var(--hexaware-blue-dark);
+            font-weight: 700;
+        }
+        
+        h1 {
+            background: var(--hexaware-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 1rem;
+        }
+        
+        .lead {
+            color: #6c757d;
+            font-size: 1.1rem;
+            margin-bottom: 2rem;
+        }
+        
+        /* Status indicators */
         .notification-badge {
             position: absolute;
-            top: -5px;
-            right: -5px;
-            background: #dc3545;
+            top: -8px;
+            right: -8px;
+            background: linear-gradient(135deg, #dc3545 0%, #e83e8c 100%);
             color: white;
             border-radius: 50%;
-            font-size: 0.8em;
-            padding: 2px 6px;
-            min-width: 18px;
+            font-size: 0.75rem;
+            padding: 4px 8px;
+            min-width: 20px;
             text-align: center;
+            box-shadow: var(--shadow-sm);
         }
-        .ride-card {
-            transition: transform 0.2s;
-        }
-        .ride-card:hover {
-            transform: translateY(-2px);
-        }
+        
         .status-pending {
             color: #f39c12;
+            font-weight: 600;
         }
+        
         .status-approved {
             color: #27ae60;
+            font-weight: 600;
         }
+        
         .status-rejected {
             color: #e74c3c;
+            font-weight: 600;
         }
-        .navbar-logo {
-            height: 30px;
-            margin-right: 10px;
+        
+        /* Premium table styling */
+        .table {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+        }
+        
+        .table thead th {
+            background: var(--hexaware-gradient-light);
+            border-bottom: 2px solid var(--hexaware-blue);
+            color: var(--hexaware-blue-dark);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 1rem;
+        }
+        
+        .table tbody tr:hover {
+            background: rgba(26, 47, 115, 0.05);
+        }
+        
+        /* Glass morphism effects with accessibility improvements */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: var(--shadow-lg);
+        }
+        
+        /* Fallback for browsers that don't support backdrop-filter */
+        @supports not (backdrop-filter: blur(10px)) {
+            .glass-card {
+                background: rgba(255, 255, 255, 0.95);
+                border: 1px solid rgba(26, 47, 115, 0.1);
+            }
+        }
+        
+        /* Responsive enhancements */
+        @media (max-width: 768px) {
+            .card {
+                margin-bottom: 1rem;
+            }
+            
+            .btn-group {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.5rem;
+            }
+            
+            .btn-group .btn {
+                flex: 1;
+                margin-bottom: 0.5rem;
+            }
+        }
+        
+        /* Animation utilities - with reduced motion support */
+        @media (prefers-reduced-motion: no-preference) {
+            .fade-in {
+                animation: fadeIn 0.6s ease-in;
+            }
+            
+            .slide-up {
+                animation: slideUp 0.4s ease-out;
+            }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes slideUp {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
         }
     </style>
 </head>

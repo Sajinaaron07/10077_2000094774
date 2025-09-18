@@ -3,61 +3,114 @@
 {% block title %}Login - Hexaride{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-body">
-                <h2 class="card-title text-center mb-4">
-                    <i class="bi bi-person-circle"></i> Employee Login
-                </h2>
-                
-                <form method="POST">
-                    <div class="mb-3">
-                        <label for="employee_id" class="form-label">Employee ID</label>
-                        <input type="text" class="form-control" id="employee_id" name="employee_id" 
-                               placeholder="e.g., EMP001" required>
-                        <div class="form-text">Enter your company Employee ID</div>
+<div class="row justify-content-center align-items-center min-vh-100">
+    <div class="col-md-6 col-lg-5">
+        <div class="fade-in">
+            <!-- Main Login Card -->
+            <div class="card glass-card mb-4">
+                <div class="card-body p-5">
+                    <div class="text-center mb-5">
+                        <div class="mb-4">
+                            <div style="width: 80px; height: 80px; background: var(--hexaware-gradient); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto; box-shadow: var(--shadow-lg);">
+                                <i class="bi bi-key text-white" style="font-size: 2rem;"></i>
+                            </div>
+                        </div>
+                        <h1 class="mb-2" style="font-size: 2rem;">Welcome to Hexaride</h1>
+                        <p class="lead text-muted">Sign in to your corporate ride-sharing platform</p>
                     </div>
                     
-                    <div class="mb-3">
-                        <label for="role" class="form-label">Login as</label>
-                        <select class="form-select" id="role" name="role" required onchange="togglePasswordField()">
-                            <option value="">Choose your role...</option>
-                            <option value="driver">Driver - I want to offer rides</option>
-                            <option value="rider">Rider - I need a ride</option>
-                            <option value="admin">Admin - System administrator</option>
-                        </select>
+                    <form method="POST" class="slide-up">
+                        <div class="mb-4 position-relative">
+                            <label for="employee_id" class="form-label">
+                                <i class="bi bi-person-badge me-2"></i>Employee ID
+                            </label>
+                            <input type="text" class="form-control form-control-lg" id="employee_id" name="employee_id" 
+                                   placeholder="e.g., EMP001" required style="padding-left: 3rem;">
+                            <i class="bi bi-person-circle position-absolute" style="left: 1rem; top: 50%; transform: translateY(-50%); color: var(--hexaware-blue); font-size: 1.2rem; margin-top: 12px;" aria-hidden="true"></i>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label for="role" class="form-label">
+                                <i class="bi bi-person-gear me-2"></i>Login as
+                            </label>
+                            <select class="form-select form-select-lg" id="role" name="role" required onchange="togglePasswordField()">
+                                <option value="">Choose your role...</option>
+                                <option value="driver"><i class="bi bi-car-front"></i> Driver - I want to offer rides</option>
+                                <option value="rider"><i class="bi bi-search"></i> Rider - I need a ride</option>
+                                <option value="admin"><i class="bi bi-gear"></i> Admin - System administrator</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-5 position-relative" id="password_field">
+                            <label for="password" class="form-label">
+                                <i class="bi bi-shield-lock me-2"></i>Password
+                            </label>
+                            <input type="password" class="form-control form-control-lg" id="password" name="password" 
+                                   placeholder="Enter your password" required style="padding-left: 3rem;">
+                            <i class="bi bi-lock position-absolute" style="left: 1rem; top: 50%; transform: translateY(-50%); color: var(--hexaware-blue); font-size: 1.2rem; margin-top: 12px;" aria-hidden="true"></i>
+                            <div class="form-text mt-2" id="password_help">Enter your employee password</div>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-hexaware w-100 py-3 mb-3" style="font-size: 1.1rem;">
+                            <i class="bi bi-box-arrow-in-right me-2"></i>Sign In to Hexaride
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Demo Credentials Card -->
+            <div class="card" style="background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(5px);">
+                <div class="card-body p-4">
+                    <div class="text-center">
+                        <h5 class="card-title text-muted mb-3">
+                            <i class="bi bi-info-circle me-2"></i>Demo Access Credentials
+                        </h5>
+                        <div class="row text-start">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <h6 class="text-hexaware-blue-dark">
+                                        <i class="bi bi-people me-2"></i>Employee Login
+                                    </h6>
+                                    <small class="text-muted">
+                                        • EMP001 / alice123<br>
+                                        • EMP002 / bob123<br>
+                                        • EMP003 / carol123<br>
+                                        • EMP004 / david123<br>
+                                        • EMP005 / emma123
+                                    </small>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <h6 class="text-hexaware-blue-dark">
+                                        <i class="bi bi-shield-check me-2"></i>Admin Access
+                                    </h6>
+                                    <small class="text-muted">
+                                        <strong>Super Admin:</strong><br>
+                                        • Contact system administrator<br><br>
+                                        <strong>Employee Admins:</strong><br>
+                                        • Use employee credentials if granted admin privileges
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    
-                    <div class="mb-3" id="password_field">
-                        <label for="password" class="form-label">Password</label>
-                        <input type="password" class="form-control" id="password" name="password" 
-                               placeholder="Enter your password" required>
-                        <div class="form-text" id="password_help">Enter your employee password</div>
-                    </div>
-                    
-                    <button type="submit" class="btn btn-hexaware w-100">
-                        <i class="bi bi-box-arrow-in-right"></i> Login
-                    </button>
-                </form>
-                
-                <hr class="mt-4">
-                <div class="text-center">
-                    <small class="text-muted">
-                        <strong>Demo Credentials:</strong><br>
-                        <strong>Employee Login:</strong> EMP001/alice123, EMP002/bob123, EMP003/carol123<br>
-                        EMP004/david123, EMP005/emma123<br>
-                        <strong>Admin Access:</strong> 
-                        <ul class="list-unstyled">
-                            <li>• Super Admin: EMP001 + hexaware_admin_2025</li>
-                            <li>• Employee Admins: Use employee credentials if granted admin privileges</li>
-                        </ul>
-                    </small>
                 </div>
             </div>
         </div>
     </div>
 </div>
+
+<style>
+    .min-vh-100 {
+        min-height: 100vh;
+        padding: 2rem 0;
+    }
+    
+    .text-hexaware-blue-dark {
+        color: var(--hexaware-blue-dark) !important;
+    }
+</style>
 {% endblock %}
 
 {% block scripts %}

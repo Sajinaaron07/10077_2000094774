@@ -3,119 +3,170 @@
 {% block title %}Rider Dashboard - Hexaride{% endblock %}
 
 {% block content %}
-<div class="row">
-    <div class="col-12">
-        <h1><i class="bi bi-search"></i> Rider Dashboard</h1>
-        <p class="lead">Find and request rides from your colleagues</p>
-    </div>
-</div>
-
-<!-- My Ride Requests -->
-{% if my_requests %}
-<div class="row mb-4">
-    <div class="col-12">
-        <h3><i class="bi bi-clock-history"></i> My Ride Requests</h3>
-        <div class="row">
-            {% for request in my_requests %}
-            <div class="col-md-6 mb-3">
-                <div class="card">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-start mb-2">
-                            <h5 class="card-title">{{ request.route_from }} → {{ request.route_to }}</h5>
-                            <span class="badge bg-{{ 'success' if request.status == 'approved' else 'warning' if request.status == 'pending' else 'danger' }}">
-                                {{ request.status|title }}
-                            </span>
-                        </div>
-                        
-                        <p class="card-text">
-                            <i class="bi bi-person"></i> Driver: {{ request.driver_name }}<br>
-                            <i class="bi bi-clock"></i> {{ request.departure_time }}<br>
-                            <small class="text-muted">Requested: {{ request.requested_at }}</small>
-                        </p>
-                        
-                        {% if request.status == 'approved' %}
-                        <div class="alert alert-success p-2 mb-0">
-                            <strong>Ride Confirmed!</strong><br>
-                            <i class="bi bi-telephone"></i> Contact: {{ request.driver_phone }}
-                        </div>
-                        {% endif %}
+<div class="fade-in">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <h1><i class="bi bi-search me-3"></i>Rider Dashboard</h1>
+                    <p class="lead">Find and request rides from your colleagues</p>
+                </div>
+                <div class="text-end">
+                    <div class="glass-card d-inline-block px-3 py-2" style="border-radius: 50px;">
+                        <i class="bi bi-person-circle me-2"></i>{{ session.user_name }}
+                        <span class="badge bg-hexaware ms-2">Rider</span>
                     </div>
                 </div>
             </div>
-            {% endfor %}
         </div>
     </div>
-</div>
-{% endif %}
 
-<!-- Available Journeys -->
-<div class="row">
-    <div class="col-12">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h3><i class="bi bi-geo-alt"></i> Available Journeys</h3>
-            
-            <!-- Sorting Options -->
-            <div class="btn-group" role="group" aria-label="Sort options">
-                <a href="{{ url_for('rider_dashboard', sort='time') }}" 
-                   class="btn btn-outline-hexaware {{ 'active' if current_sort == 'time' else '' }}">
-                    <i class="bi bi-clock"></i> Time
-                </a>
-                <a href="{{ url_for('rider_dashboard', sort='route') }}" 
-                   class="btn btn-outline-hexaware {{ 'active' if current_sort == 'route' else '' }}">
-                    <i class="bi bi-signpost"></i> Route
-                </a>
-                <a href="{{ url_for('rider_dashboard', sort='seats') }}" 
-                   class="btn btn-outline-hexaware {{ 'active' if current_sort == 'seats' else '' }}">
-                    <i class="bi bi-people"></i> Seats
-                </a>
-                <a href="{{ url_for('rider_dashboard', sort='cost') }}" 
-                   class="btn btn-outline-hexaware {{ 'active' if current_sort == 'cost' else '' }}">
-                    <i class="bi bi-currency-dollar"></i> Cost
-                </a>
-            </div>
-        </div>
-        
-        {% if journeys %}
-            <div class="row">
-                {% for journey in journeys %}
-                <div class="col-md-6 mb-3">
-                    <div class="card ride-card h-100">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-start mb-2">
-                                <h5 class="card-title">
-                                    <i class="bi bi-arrow-right"></i> {{ journey.route_from }} → {{ journey.route_to }}
-                                </h5>
-                                <span class="badge bg-hexaware">{{ journey.seats_left }} seat(s)</span>
+    <!-- My Ride Requests -->
+    {% if my_requests %}
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card glass-card">
+                <div class="card-header">
+                    <h3 class="mb-0"><i class="bi bi-clock-history me-2"></i>My Ride Requests</h3>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row">
+                        {% for request in my_requests %}
+                        <div class="col-lg-6 col-xl-4 mb-4">
+                            <div class="card ride-card h-100">
+                                <div class="card-body p-4">
+                                    <div class="d-flex justify-content-between align-items-start mb-3">
+                                        <h5 class="card-title mb-0">
+                                            <i class="bi bi-arrow-right me-2"></i>{{ request.route_from }} → {{ request.route_to }}
+                                        </h5>
+                                        <span class="badge bg-{{ 'success' if request.status == 'approved' else 'warning' if request.status == 'pending' else 'danger' }} ms-2">
+                                            {{ request.status|title }}
+                                        </span>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <p class="mb-2">
+                                            <i class="bi bi-person-circle me-2 text-hexaware-blue"></i>
+                                            <strong>Driver:</strong> {{ request.driver_name }}
+                                        </p>
+                                        <p class="mb-2">
+                                            <i class="bi bi-clock me-2 text-hexaware-blue"></i>
+                                            <strong>Departure:</strong> {{ request.departure_time }}
+                                        </p>
+                                        <small class="text-muted">
+                                            <i class="bi bi-calendar-event me-1"></i>Requested: {{ request.requested_at }}
+                                        </small>
+                                    </div>
+                                    
+                                    {% if request.status == 'approved' %}
+                                    <div class="alert alert-success">
+                                        <div class="d-flex align-items-center">
+                                            <i class="bi bi-check-circle-fill me-2"></i>
+                                            <div>
+                                                <strong>Ride Confirmed!</strong><br>
+                                                <i class="bi bi-telephone me-1"></i>Contact: {{ request.driver_phone }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                </div>
                             </div>
-                            
-                            <p class="card-text">
-                                <i class="bi bi-person"></i> Driver: {{ journey.driver_name }}<br>
-                                <i class="bi bi-clock"></i> {{ journey.departure_time }}<br>
-                                <i class="bi bi-currency-dollar"></i> 
-                                {% if journey.cost_method == 'free' %}
-                                    Free ride
-                                {% elif journey.cost_method == 'fixed' %}
-                                    ${{ "%.2f"|format(journey.cost_amount) }} per person
-                                {% else %}
-                                    Cost shared equally
-                                {% endif %}
-                            </p>
-                            
-                            <form method="POST" action="{{ url_for('request_ride', journey_id=journey.id) }}" style="display: inline;">
-                                <button type="submit" class="btn btn-hexaware">
-                                    <i class="bi bi-hand-thumbs-up"></i> Request Ride
-                                </button>
-                            </form>
                         </div>
+                        {% endfor %}
                     </div>
                 </div>
-                {% endfor %}
             </div>
-        {% else %}
-            <div class="alert alert-info">
-                <i class="bi bi-info-circle"></i> No available journeys at the moment. Check back later!
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Available Journeys -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card glass-card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h3 class="mb-0"><i class="bi bi-geo-alt me-2"></i>Available Journeys</h3>
+                    
+                    <!-- Sorting Options -->
+                    <div class="btn-group" role="group" aria-label="Sort options">
+                        <a href="{{ url_for('rider_dashboard', sort='time') }}" 
+                           class="btn btn-outline-hexaware {{ 'active' if current_sort == 'time' else '' }}">
+                            <i class="bi bi-clock"></i> <span class="d-none d-md-inline">Time</span>
+                        </a>
+                        <a href="{{ url_for('rider_dashboard', sort='route') }}" 
+                           class="btn btn-outline-hexaware {{ 'active' if current_sort == 'route' else '' }}">
+                            <i class="bi bi-signpost"></i> <span class="d-none d-md-inline">Route</span>
+                        </a>
+                        <a href="{{ url_for('rider_dashboard', sort='seats') }}" 
+                           class="btn btn-outline-hexaware {{ 'active' if current_sort == 'seats' else '' }}">
+                            <i class="bi bi-people"></i> <span class="d-none d-md-inline">Seats</span>
+                        </a>
+                        <a href="{{ url_for('rider_dashboard', sort='cost') }}" 
+                           class="btn btn-outline-hexaware {{ 'active' if current_sort == 'cost' else '' }}">
+                            <i class="bi bi-currency-dollar"></i> <span class="d-none d-md-inline">Cost</span>
+                        </a>
+                    </div>
+                </div>
+                
+                <div class="card-body p-4">
+                    {% if journeys %}
+                        <div class="row">
+                            {% for journey in journeys %}
+                            <div class="col-lg-6 col-xl-4 mb-4">
+                                <div class="card ride-card h-100">
+                                    <div class="card-body p-4">
+                                        <div class="d-flex justify-content-between align-items-start mb-3">
+                                            <h5 class="card-title mb-0">
+                                                <i class="bi bi-arrow-right me-2"></i>{{ journey.route_from }} → {{ journey.route_to }}
+                                            </h5>
+                                            <span class="badge bg-hexaware">{{ journey.seats_left }} seat(s)</span>
+                                        </div>
+                                        
+                                        <div class="mb-4">
+                                            <p class="mb-2">
+                                                <i class="bi bi-person-circle me-2 text-hexaware-blue"></i>
+                                                <strong>Driver:</strong> {{ journey.driver_name }}
+                                            </p>
+                                            <p class="mb-2">
+                                                <i class="bi bi-clock me-2 text-hexaware-blue"></i>
+                                                <strong>Departure:</strong> {{ journey.departure_time }}
+                                            </p>
+                                            <p class="mb-0">
+                                                <i class="bi bi-currency-dollar me-2 text-hexaware-blue"></i>
+                                                <strong>Cost:</strong> 
+                                                {% if journey.cost_method == 'free' %}
+                                                    <span class="text-success">Free ride</span>
+                                                {% elif journey.cost_method == 'fixed' %}
+                                                    <span class="text-warning">${{ "%.2f"|format(journey.cost_amount) }} per person</span>
+                                                {% else %}
+                                                    <span class="text-info">Cost shared equally</span>
+                                                {% endif %}
+                                            </p>
+                                        </div>
+                                        
+                                        <form method="POST" action="{{ url_for('request_ride', journey_id=journey.id) }}" class="mt-auto">
+                                            <button type="submit" class="btn btn-hexaware w-100">
+                                                <i class="bi bi-hand-thumbs-up me-2"></i>Request Ride
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <div class="mb-4">
+                                <i class="bi bi-search" style="font-size: 3rem; color: var(--hexaware-blue-light);"></i>
+                            </div>
+                            <h4 class="text-muted">No available journeys</h4>
+                            <p class="text-muted">Check back later for new ride opportunities!</p>
+                        </div>
+                    {% endif %}
+                </div>
             </div>
-        {% endif %}
+        </div>
     </div>
 </div>
 {% endblock %}
