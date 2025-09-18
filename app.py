@@ -392,6 +392,13 @@ def admin_dashboard():
     
     db = get_db()
     
+    # Get all employees for admin management
+    all_employees = db.execute('''
+        SELECT employee_id, name, email, phone, role
+        FROM users
+        ORDER BY employee_id
+    ''').fetchall()
+    
     # Get ALL journeys with driver details and request counts (including inactive)
     all_journeys = db.execute('''
         SELECT j.*, u.name as driver_name, u.email as driver_email, u.phone as driver_phone,
@@ -429,15 +436,89 @@ def admin_dashboard():
             COUNT(DISTINCT rr.rider_id) as total_riders,
             COUNT(rr.id) as total_requests,
             COUNT(CASE WHEN rr.status = 'approved' THEN 1 END) as approved_requests,
-            COUNT(CASE WHEN rr.status = 'pending' THEN 1 END) as pending_requests
+            COUNT(CASE WHEN rr.status = 'pending' THEN 1 END) as pending_requests,
+            COUNT(DISTINCT u.employee_id) as total_employees
         FROM journeys j
-        LEFT JOIN ride_requests rr ON j.id = rr.journey_id
+        LEFT JOIN ride_requests rr ON j.id = rr.journey_id,
+        users u
     ''').fetchone()
     
     return render_template('admin_dashboard.html', 
+                         employees=all_employees,
                          journeys=all_journeys, 
                          requests=all_requests, 
                          stats=stats)
+
+@app.route('/admin/create_employee', methods=['POST'])
+def create_employee():
+    """Admin create new employee"""
+    if 'user_id' not in session or session.get('role') != 'admin':
+        return redirect(url_for('login'))
+    
+    employee_id = request.form['employee_id'].upper()
+    name = request.form['name']
+    email = request.form['email']
+    phone = request.form['phone']
+    password = request.form['password']
+    
+    # Validate input
+    if not all([employee_id, name, password]):
+        flash('Employee ID, name, and password are required.', 'error')
+        return redirect(url_for('admin_dashboard'))
+    
+    db = get_db()
+    
+    # Check if employee ID already exists
+    existing = db.execute('SELECT * FROM users WHERE employee_id = ?', (employee_id,)).fetchone()
+    if existing:
+        flash(f'Employee ID {employee_id} already exists.', 'error')
+        return redirect(url_for('admin_dashboard'))
+    
+    try:
+        db.execute('''
+            INSERT INTO users (employee_id, name, email, phone, password, role)
+            VALUES (?, ?, ?, ?, ?, 'both')
+        ''', (employee_id, name, email, phone, password))
+        db.commit()
+        flash(f'Employee {name} ({employee_id}) created successfully!', 'success')
+    except Exception as e:
+        flash(f'Error creating employee: {str(e)}', 'error')
+    
+    return redirect(url_for('admin_dashboard'))
+
+@app.route('/admin/reset_password', methods=['POST'])
+def reset_password():
+    """Admin reset employee password"""
+    if 'user_id' not in session or session.get('role') != 'admin':
+        return redirect(url_for('login'))
+    
+    employee_id = request.form['employee_id']
+    new_password = request.form['new_password']
+    
+    # Validate input
+    if not all([employee_id, new_password]):
+        flash('Employee ID and new password are required.', 'error')
+        return redirect(url_for('admin_dashboard'))
+    
+    db = get_db()
+    
+    # Check if employee exists
+    employee = db.execute('SELECT * FROM users WHERE employee_id = ?', (employee_id,)).fetchone()
+    if not employee:
+        flash(f'Employee ID {employee_id} not found.', 'error')
+        return redirect(url_for('admin_dashboard'))
+    
+    try:
+        db.execute('''
+            UPDATE users SET password = ?
+            WHERE employee_id = ?
+        ''', (new_password, employee_id))
+        db.commit()
+        flash(f'Password reset successfully for {employee["name"]} ({employee_id})!', 'success')
+    except Exception as e:
+        flash(f'Error resetting password: {str(e)}', 'error')
+    
+    return redirect(url_for('admin_dashboard'))
 
 if __name__ == '__main__':
     init_db()
