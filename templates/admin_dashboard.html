@@ -10,6 +10,121 @@
     </div>
 </div>
 
+<!-- Employee Management Section -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-hexaware text-white">
+                <h5 class="mb-0"><i class="bi bi-person-plus"></i> Create Employee</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('create_employee') }}">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="employee_id" class="form-label">Employee ID</label>
+                            <input type="text" class="form-control" id="employee_id" name="employee_id" 
+                                   placeholder="e.g., EMP006" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="name" class="form-label">Full Name</label>
+                            <input type="text" class="form-control" id="name" name="name" 
+                                   placeholder="e.g., John Doe" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="email" name="email" 
+                                   placeholder="john.doe@company.com">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="phone" class="form-label">Phone</label>
+                            <input type="tel" class="form-control" id="phone" name="phone" 
+                                   placeholder="+1-555-0106">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password</label>
+                        <input type="password" class="form-control" id="password" name="password" 
+                               placeholder="Enter initial password" required>
+                    </div>
+                    <button type="submit" class="btn btn-hexaware">
+                        <i class="bi bi-plus-circle"></i> Create Employee
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0"><i class="bi bi-key"></i> Reset Password</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('reset_password') }}">
+                    <div class="mb-3">
+                        <label for="employee_id_reset" class="form-label">Employee ID</label>
+                        <select class="form-select" id="employee_id_reset" name="employee_id" required>
+                            <option value="">Select employee...</option>
+                            {% for employee in employees %}
+                                <option value="{{ employee.employee_id }}">{{ employee.employee_id }} - {{ employee.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="new_password" class="form-label">New Password</label>
+                        <input type="password" class="form-control" id="new_password" name="new_password" 
+                               placeholder="Enter new password" required>
+                    </div>
+                    <button type="submit" class="btn btn-warning">
+                        <i class="bi bi-arrow-clockwise"></i> Reset Password
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Employee List -->
+<div class="row mb-4">
+    <div class="col-12">
+        <h3><i class="bi bi-people"></i> All Employees</h3>
+        {% if employees %}
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Employee ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Role</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for employee in employees %}
+                        <tr>
+                            <td><strong>{{ employee.employee_id }}</strong></td>
+                            <td>{{ employee.name }}</td>
+                            <td>{{ employee.email or 'N/A' }}</td>
+                            <td>{{ employee.phone or 'N/A' }}</td>
+                            <td>
+                                <span class="badge bg-secondary">{{ employee.role|title }}</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i> No employees found in the system.
+            </div>
+        {% endif %}
+    </div>
+</div>
+
 <!-- Summary Statistics -->
 <div class="row mb-4">
     <div class="col-md-2 mb-3">
@@ -55,8 +170,8 @@
     <div class="col-md-2 mb-3">
         <div class="card bg-primary text-white">
             <div class="card-body text-center">
-                <h3 class="mb-0">{{ stats.total_requests or 0 }}</h3>
-                <small>Total Requests</small>
+                <h3 class="mb-0">{{ stats.total_employees or 0 }}</h3>
+                <small>Total Employees</small>
             </div>
         </div>
     </div>
