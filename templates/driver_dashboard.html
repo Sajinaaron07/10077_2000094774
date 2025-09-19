@@ -54,7 +54,7 @@
                                 {% if journey.cost_method == 'free' %}
                                     Free ride
                                 {% elif journey.cost_method == 'fixed' %}
-                                    ${{ "%.2f"|format(journey.cost_amount) }} per person
+                                    ₹{{ "%.2f"|format(journey.cost_amount) }} per person
                                 {% else %}
                                     Cost shared equally
                                 {% endif %}

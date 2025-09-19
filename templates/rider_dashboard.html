@@ -138,7 +138,7 @@
                                                 {% if journey.cost_method == 'free' %}
                                                     <span class="text-success">Free ride</span>
                                                 {% elif journey.cost_method == 'fixed' %}
-                                                    <span class="text-warning">${{ "%.2f"|format(journey.cost_amount) }} per person</span>
+                                                    <span class="text-warning">₹{{ "%.2f"|format(journey.cost_amount) }} per person</span>
                                                 {% else %}
                                                     <span class="text-info">Cost shared equally</span>
                                                 {% endif %}

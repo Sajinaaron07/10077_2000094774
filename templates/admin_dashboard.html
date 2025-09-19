@@ -270,7 +270,7 @@
                                 {% if journey.cost_method == 'free' %}
                                     <span class="badge bg-success">Free</span>
                                 {% elif journey.cost_method == 'fixed' %}
-                                    <span class="badge bg-hexaware">${{ "%.2f"|format(journey.cost_amount) }}</span>
+                                    <span class="badge bg-hexaware">₹{{ "%.2f"|format(journey.cost_amount) }}</span>
                                 {% else %}
                                     <span class="badge bg-info">Split Cost</span>
                                 {% endif %}
@@ -349,7 +349,7 @@
                                 {% if request.cost_method == 'free' %}
                                     <span class="badge bg-success">Free Ride</span>
                                 {% elif request.cost_method == 'fixed' %}
-                                    <span class="badge bg-hexaware">${{ "%.2f"|format(request.cost_amount) }}/person</span>
+                                    <span class="badge bg-hexaware">₹{{ "%.2f"|format(request.cost_amount) }}/person</span>
                                 {% else %}
                                     <span class="badge bg-info">Cost Split</span>
                                 {% endif %}

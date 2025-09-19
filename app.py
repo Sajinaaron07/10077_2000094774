@@ -192,12 +192,12 @@ def login():
             
             # If neither method worked, show error
             flash('Invalid admin credentials or insufficient privileges. Please try again.', 'error')
-            return render_template('login.html')
+            return render_template('login.html', employee_id=employee_id, role=role)
         
         # Regular driver/rider authentication with password validation
         if not password:
             flash('Password is required.', 'error')
-            return render_template('login.html')
+            return render_template('login.html', employee_id=employee_id, role=role)
         
         db = get_db()
         user = db.execute('SELECT * FROM users WHERE employee_id = ? AND password = ?', (employee_id, password)).fetchone()
@@ -214,6 +214,7 @@ def login():
                 return redirect(url_for('rider_dashboard'))
         else:
             flash('Invalid Employee ID or password. Please try again.', 'error')
+            return render_template('login.html', employee_id=employee_id, role=role)
     
     return render_template('login.html')
 
