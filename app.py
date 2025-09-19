@@ -630,6 +630,61 @@ def promote_admin():
     
     return redirect(url_for('admin_dashboard'))
 
+@app.route('/admin/delete_employee', methods=['POST'])
+def delete_employee():
+    """Admin delete employee"""
+    if 'user_id' not in session or session.get('role') != 'admin':
+        return redirect(url_for('login'))
+    
+    employee_id = request.form['employee_id']
+    
+    # Validate input
+    if not employee_id:
+        flash('Employee ID is required.', 'error')
+        return redirect(url_for('admin_dashboard'))
+    
+    # Prevent self-deletion
+    if employee_id == session['user_id']:
+        flash('You cannot delete your own account.', 'error')
+        return redirect(url_for('admin_dashboard'))
+    
+    db = get_db()
+    
+    # Check if employee exists
+    employee = db.execute('SELECT * FROM users WHERE employee_id = ?', (employee_id,)).fetchone()
+    if not employee:
+        flash(f'Employee ID {employee_id} not found.', 'error')
+        return redirect(url_for('admin_dashboard'))
+    
+    try:
+        # Delete all related data first to maintain referential integrity
+        
+        # Delete notifications for this user
+        db.execute('DELETE FROM notifications WHERE user_id = ?', (employee_id,))
+        
+        # Delete ride requests by this user
+        db.execute('DELETE FROM ride_requests WHERE rider_id = ?', (employee_id,))
+        
+        # Delete ride requests for journeys owned by this user
+        db.execute('''
+            DELETE FROM ride_requests 
+            WHERE journey_id IN (SELECT id FROM journeys WHERE driver_id = ?)
+        ''', (employee_id,))
+        
+        # Delete journeys owned by this user
+        db.execute('DELETE FROM journeys WHERE driver_id = ?', (employee_id,))
+        
+        # Finally delete the user
+        db.execute('DELETE FROM users WHERE employee_id = ?', (employee_id,))
+        
+        db.commit()
+        flash(f'Employee {employee["name"]} ({employee_id}) and all related data deleted successfully!', 'success')
+    except Exception as e:
+        db.rollback()
+        flash(f'Error deleting employee: {str(e)}', 'error')
+    
+    return redirect(url_for('admin_dashboard'))
+
 # ============================================================================
 # NOTIFICATION SYSTEM
 # ============================================================================

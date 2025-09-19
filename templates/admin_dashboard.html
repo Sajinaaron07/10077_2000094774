@@ -147,6 +147,7 @@
                             <th>Phone</th>
                             <th>Role</th>
                             <th>Admin Status</th>
+                            <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -165,6 +166,15 @@
                                 {% else %}
                                     <span class="badge bg-light text-dark">Regular User</span>
                                 {% endif %}
+                            </td>
+                            <td>
+                                <form method="POST" action="{{ url_for('delete_employee') }}" style="display: inline;" 
+                                      onsubmit="return confirm('Are you sure you want to delete employee {{ employee.employee_id }} ({{ employee.name }})? This action cannot be undone.')">
+                                    <input type="hidden" name="employee_id" value="{{ employee.employee_id }}">
+                                    <button type="submit" class="btn btn-danger btn-sm">
+                                        <i class="bi bi-trash"></i> Delete
+                                    </button>
+                                </form>
                             </td>
                         </tr>
                         {% endfor %}
