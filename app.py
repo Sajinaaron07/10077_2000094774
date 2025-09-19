@@ -1,7 +1,10 @@
 import sqlite3
 import os
 import sys
-from flask import Flask, render_template, request, redirect, url_for, session, flash, g
+import requests
+import json
+from flask import Flask, render_template, request, redirect, url_for, session, flash, g, jsonify
+from flask_socketio import SocketIO, emit, join_room, leave_room
 from datetime import datetime
 
 # Environment variables with secure defaults for demo
@@ -17,6 +20,9 @@ if not os.environ.get('ADMIN_PASSWORD'):
 
 app = Flask(__name__)
 app.secret_key = SESSION_SECRET
+
+# Initialize SocketIO for real-time notifications
+socketio = SocketIO(app, cors_allowed_origins=[])
 
 # Configure secure session cookies
 app.config.update(
@@ -84,6 +90,18 @@ def init_db():
                 responded_at TEXT,
                 FOREIGN KEY (journey_id) REFERENCES journeys (id),
                 FOREIGN KEY (rider_id) REFERENCES users (employee_id)
+            );
+            
+            CREATE TABLE IF NOT EXISTS notifications (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id TEXT NOT NULL,
+                title TEXT NOT NULL,
+                message TEXT NOT NULL,
+                type TEXT NOT NULL,
+                related_id INTEGER,
+                is_read BOOLEAN DEFAULT 0,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (user_id) REFERENCES users (employee_id)
             );
         ''')
         
@@ -362,11 +380,17 @@ def request_ride(journey_id):
     if existing:
         flash('You have already requested this ride.', 'warning')
     else:
+        # Insert ride request
         db.execute('''
             INSERT INTO ride_requests (journey_id, rider_id)
             VALUES (?, ?)
         ''', (journey_id, session['user_id']))
         db.commit()
+        
+        # Send notification to driver
+        rider = db.execute('SELECT name FROM users WHERE employee_id = ?', (session['user_id'],)).fetchone()
+        notify_ride_request(journey['driver_id'], rider['name'], journey['route_from'], journey['route_to'], journey_id)
+        
         flash('Ride request sent! The driver will review your request.', 'success')
     
     return redirect(url_for('rider_dashboard'))
@@ -417,7 +441,14 @@ def respond_request():
     ''', (status, request_id))
     db.commit()
     
-    flash(f'Request {status}!', 'success')
+    # Send notification to rider
+    driver = db.execute('SELECT name, phone FROM users WHERE employee_id = ?', (session['user_id'],)).fetchone()
+    driver_phone = driver['phone'] if status == 'approved' else None
+    notify_ride_response(request_data['rider_id'], driver['name'], 
+                        request_data['route_from'], request_data['route_to'], 
+                        status, driver_phone)
+    
+    flash(f'Request {status}! The rider has been notified.', 'success')
     return redirect(url_for('driver_dashboard'))
 
 @app.route('/admin')
@@ -598,6 +629,229 @@ def promote_admin():
     
     return redirect(url_for('admin_dashboard'))
 
+# ============================================================================
+# NOTIFICATION SYSTEM
+# ============================================================================
+
+def create_notification(user_id, title, message, notification_type, related_id=None):
+    """Create a new notification in the database"""
+    db = get_db()
+    db.execute('''
+        INSERT INTO notifications (user_id, title, message, type, related_id, is_read, created_at)
+        VALUES (?, ?, ?, ?, ?, 0, CURRENT_TIMESTAMP)
+    ''', (user_id, title, message, notification_type, related_id))
+    db.commit()
+    
+    # Send real-time notification via WebSocket
+    socketio.emit('new_notification', {
+        'title': title,
+        'message': message,
+        'type': notification_type,
+        'related_id': related_id,
+        'timestamp': datetime.now().isoformat()
+    }, to=f'user_{user_id}')
+
+def send_email_notification(user_email, subject, message, message_html=None):
+    """Send email notification using Replit Mail service"""
+    try:
+        # Get authentication token from environment
+        repl_identity = os.environ.get('REPL_IDENTITY')
+        web_repl_renewal = os.environ.get('WEB_REPL_RENEWAL')
+        
+        if repl_identity:
+            auth_token = f"repl {repl_identity}"
+        elif web_repl_renewal:
+            auth_token = f"depl {web_repl_renewal}"
+        else:
+            print("Warning: No Replit authentication token found for email service")
+            return False
+        
+        # Prepare email data
+        email_data = {
+            "to": user_email,
+            "subject": subject,
+            "text": message
+        }
+        
+        if message_html:
+            email_data["html"] = message_html
+        
+        # Send email via Replit mail service
+        response = requests.post(
+            "https://connectors.replit.com/api/v2/mailer/send",
+            headers={
+                "Content-Type": "application/json",
+                "X_REPLIT_TOKEN": auth_token,
+            },
+            json=email_data,
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            print(f"Email sent successfully to {user_email}")
+            return True
+        else:
+            print(f"Failed to send email: {response.status_code} - {response.text}")
+            return False
+            
+    except Exception as e:
+        print(f"Error sending email: {str(e)}")
+        return False
+
+def notify_ride_request(driver_id, rider_name, route_from, route_to, journey_id):
+    """Send notification for new ride request"""
+    # Get driver info
+    db = get_db()
+    driver = db.execute('SELECT * FROM users WHERE employee_id = ?', (driver_id,)).fetchone()
+    
+    if driver:
+        # Create in-app notification
+        title = "New Ride Request"
+        message = f"{rider_name} has requested to join your ride from {route_from} to {route_to}"
+        create_notification(driver_id, title, message, 'ride_request', journey_id)
+        
+        # Send email notification
+        if driver['email']:
+            email_subject = f"Hexaride: New ride request from {rider_name}"
+            email_message = f"""
+Hello {driver['name']},
+
+You have received a new ride request!
+
+Rider: {rider_name}
+Route: {route_from} → {route_to}
+
+Please log into Hexaride to approve or reject this request.
+
+Best regards,
+Hexaride Team
+            """.strip()
+            
+            send_email_notification(driver['email'], email_subject, email_message)
+
+def notify_ride_response(rider_id, driver_name, route_from, route_to, status, driver_phone=None):
+    """Send notification for ride request response"""
+    # Get rider info
+    db = get_db()
+    rider = db.execute('SELECT * FROM users WHERE employee_id = ?', (rider_id,)).fetchone()
+    
+    if rider:
+        # Create in-app notification
+        if status == 'approved':
+            title = "Ride Request Approved! 🎉"
+            message = f"{driver_name} has approved your ride request from {route_from} to {route_to}"
+            if driver_phone:
+                message += f". Contact: {driver_phone}"
+        else:
+            title = "Ride Request Declined"
+            message = f"{driver_name} has declined your ride request from {route_from} to {route_to}"
+        
+        create_notification(rider_id, title, message, f'ride_{status}')
+        
+        # Send email notification
+        if rider['email']:
+            email_subject = f"Hexaride: Ride request {status}"
+            if status == 'approved':
+                email_message = f"""
+Hello {rider['name']},
+
+Great news! Your ride request has been approved.
+
+Driver: {driver_name}
+Route: {route_from} → {route_to}
+{f'Contact: {driver_phone}' if driver_phone else ''}
+
+Have a safe trip!
+
+Best regards,
+Hexaride Team
+                """.strip()
+            else:
+                email_message = f"""
+Hello {rider['name']},
+
+Unfortunately, your ride request has been declined.
+
+Driver: {driver_name}
+Route: {route_from} → {route_to}
+
+Don't worry! There are other rides available. Check the rider dashboard for more options.
+
+Best regards,
+Hexaride Team
+                """.strip()
+            
+            send_email_notification(rider['email'], email_subject, email_message)
+
+# ============================================================================
+# WEBSOCKET EVENTS
+# ============================================================================
+
+@socketio.on('connect')
+def on_connect():
+    """Handle WebSocket connection"""
+    if 'user_id' in session:
+        user_id = session['user_id']
+        join_room(f'user_{user_id}')
+        print(f"User {user_id} connected to notifications")
+
+@socketio.on('disconnect')
+def on_disconnect():
+    """Handle WebSocket disconnection"""
+    if 'user_id' in session:
+        user_id = session['user_id']
+        leave_room(f'user_{user_id}')
+        print(f"User {user_id} disconnected from notifications")
+
+@socketio.on('mark_notification_read')
+def mark_notification_read(data):
+    """Mark notification as read"""
+    if 'user_id' in session:
+        notification_id = data.get('notification_id')
+        if notification_id:
+            db = get_db()
+            db.execute('''
+                UPDATE notifications 
+                SET is_read = 1 
+                WHERE id = ? AND user_id = ?
+            ''', (notification_id, session['user_id']))
+            db.commit()
+
+# ============================================================================
+# API ROUTES FOR NOTIFICATIONS
+# ============================================================================
+
+@app.route('/api/notifications')
+def get_notifications():
+    """Get user's notifications"""
+    if 'user_id' not in session:
+        return jsonify({'error': 'Unauthorized'}), 401
+    
+    db = get_db()
+    notifications = db.execute('''
+        SELECT * FROM notifications 
+        WHERE user_id = ? 
+        ORDER BY created_at DESC 
+        LIMIT 20
+    ''', (session['user_id'],)).fetchall()
+    
+    return jsonify([dict(notification) for notification in notifications])
+
+@app.route('/api/notifications/unread_count')
+def get_unread_count():
+    """Get count of unread notifications"""
+    if 'user_id' not in session:
+        return jsonify({'count': 0})
+    
+    db = get_db()
+    count = db.execute('''
+        SELECT COUNT(*) as count 
+        FROM notifications 
+        WHERE user_id = ? AND is_read = 0
+    ''', (session['user_id'],)).fetchone()
+    
+    return jsonify({'count': count['count']})
+
 if __name__ == '__main__':
     init_db()
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    socketio.run(app, debug=True, host='0.0.0.0', port=5000, use_reloader=True, log_output=True)
